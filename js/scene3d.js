@@ -225,9 +225,17 @@
       g2.textAlign = 'center';
       g2.textBaseline = 'middle';
       g2.fillText('ЛИЦО', 0, -titleMm * 0.24 * pxPerMmY);
+      const sub = `не печать, ${S.B1}×${S.A}`;
       g2.fillStyle = '#2563eb';
-      g2.font = `700 ${Math.round(subMm * pxPerMmY)}px monospace`;
-      g2.fillText(`Лицо ${S.B1}×${S.A}, ${S.scheme === 'A2' ? 'печать перевёрнута' : 'печать прямо'}`, 0, titleMm * 0.48 * pxPerMmY);
+      let subPx = Math.round(subMm * pxPerMmY);
+      g2.font = `700 ${subPx}px monospace`;
+      const limit = Math.max(8, S.B1 * pxPerMmY * 0.9);
+      const measured = g2.measureText(sub).width;
+      if (measured > limit) {
+        subPx = Math.max(8, Math.floor(subPx * limit / measured));
+        g2.font = `700 ${subPx}px monospace`;
+      }
+      g2.fillText(sub, 0, titleMm * 0.48 * pxPerMmY);
       g2.restore();
     }
 
