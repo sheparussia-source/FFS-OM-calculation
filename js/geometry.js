@@ -89,42 +89,47 @@
   FFS.evalPolytexTooling = function (S) {
     const st = S || FFS.state;
     const b2Max = st.B2 + Math.max(0, st.B2tolP);
-    const noLarger = 'Отдельного класса больше Medium нет.';
+    const limits = 'Маленькие: тело пакета минимум 210 мм, фальцовка максимум в развороте 120 мм. Средние: тело пакета минимум 290 мм, фальцовка максимум в развороте 200 мм. Большие: тело пакета минимум 320 мм, фальцовка максимум в развороте 290 мм.';
     const pack = (cls, text, detail, meaning) => ({
       cls, text, detail,
-      hint: `Оснастка станка Polytex по ширине лица B1 и фальца B2. ${meaning} ${noLarger}`
+      hint: `Оснастка станка Polytex по ширине лица B1 и фальца B2 с плюсовым допуском. ${limits} ${meaning}`
     });
     // Граница Small/Medium стыкуется на 290: дробь 289.4 не выпадает из классов.
-    // Отдельного класса больше Medium в расчёте нет, поэтому у Medium нет верхней границы B1.
+    // Large: B1 от 320 и фальц с плюсовым допуском до 290. Если проходит и Medium, берётся Large.
     if (st.B1 >= 210 && st.B1 < 290 && b2Max <= 120) {
-      return pack('pill-info', 'POLYTEX: Small',
+      return pack('pill-info', 'Polytex оснастка Small',
         `Small, лицо B1 от 210 мм, фальц B2 до 120 мм, фальц с допуском ${b2Max} мм`,
         'Small - пакет садится на малую оснастку.');
     }
     if (st.B1 >= 260 && st.B1 < 290 && st.B2 <= 200) {
       const extra = b2Max > 200 ? `, фальц ${b2Max}` : '';
-      return pack('pill-warn', `POLYTEX: Medium, предел${extra}`,
+      return pack('pill-warn', `Polytex оснастка Medium, предел${extra}`,
         `Предел Medium, лицо B1 от 260 до 289 мм, фальц с допуском ${b2Max} мм`,
         'Пакет на пределе средней оснастки Medium.');
     }
+    if (st.B1 >= 320 && b2Max <= 290) {
+      return pack('pill-info', 'Polytex оснастка Large',
+        `Large, лицо B1 от 320 мм, фальц B2 до 290 мм, фальц с допуском ${b2Max} мм`,
+        'Large - пакет садится на большую оснастку.');
+    }
     if (st.B1 >= 290 && st.B2 <= 200) {
       if (b2Max > 200) {
-        return pack('pill-warn', `POLYTEX: Medium, фальц ${b2Max}`,
+        return pack('pill-warn', `Polytex оснастка Medium, фальц ${b2Max}`,
           `Medium, номинальный фальц B2 до 200 мм, с допуском ${b2Max} мм, это больше 200 мм`,
           'Medium - пакет садится на среднюю оснастку, но фальц с допуском шире предела.');
       }
-      return pack('pill-info', 'POLYTEX: Medium',
+      return pack('pill-info', 'Polytex оснастка Medium',
         `Medium, лицо B1 от 290 мм, фальц B2 до 200 мм, фальц с допуском ${b2Max} мм`,
         'Medium - пакет садится на среднюю оснастку.');
     }
     if (st.B1 >= 190 && st.B1 < 210 && b2Max <= 120) {
-      return pack('pill-warn', 'POLYTEX: Small, предел',
+      return pack('pill-warn', 'Polytex оснастка Small, предел',
         'Предел Small, лицо B1 от 190 до 210 мм',
         'Пакет на пределе малой оснастки Small.');
     }
-    return pack('pill-warn', 'POLYTEX: вне Small и Medium',
-      'Не входит в Small и Medium. Отдельного класса больше Medium нет, оснастку нужно проверить отдельно.',
-      'Пакет не садится на Small и Medium.');
+    return pack('pill-warn', 'Polytex оснастка вне Small, Medium и Large',
+      'Не входит в Small, Medium и Large. Оснастку нужно проверить отдельно.',
+      'Пакет не садится на Small, Medium и Large.');
   };
 
   FFS.pushStripHits = function (rows, name, b, st, g, allowGusset = false) {
