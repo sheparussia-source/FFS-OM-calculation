@@ -236,9 +236,9 @@ aside {
 .accent-light { color: #60a5fa; }
 
 .geo-summary {
-  font-family: var(--mono);
-  font-size: 10.5px;
-  line-height: 1.65;
+  font-family: var(--sans);
+  font-size: 12px;
+  line-height: 1.45;
   color: #334155;
 }
 
@@ -345,12 +345,43 @@ aside {
 .pane-hint {
   font-weight: 400;
   color: var(--muted);
-  font-size: 10px;
+  font-size: 11px;
   margin-left: 6px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+#pane-2d .pane-bar {
+  height: auto;
+  min-height: 34px;
+  flex-wrap: wrap;
+  align-items: center;
+  padding-top: 5px;
+  padding-bottom: 5px;
+}
+#pane-2d .pane-hint {
+  flex: 1 1 100%;
+  margin: 1px 0 0;
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  line-height: 1.35;
+}
+#badge-tooling { cursor: help; }
+.tool-hint {
+  position: fixed;
+  z-index: 40;
+  max-width: 280px;
+  padding: 6px 8px;
+  background: #fff;
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.4;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+.tool-hint[hidden] { display: none; }
 
 .canvas-wrap {
   flex: 1;

@@ -69,7 +69,7 @@
     if (cropBtn) cropBtn.disabled = !loaded;
     if (clrBtn) clrBtn.disabled = !loaded;
     if (quickBtn) {
-      quickBtn.textContent = loaded ? 'ОМ: заменить' : '+ Макет ОМ';
+      quickBtn.textContent = loaded ? 'Заменить макет' : 'Макет';
     }
 
     if (loaded) {
@@ -81,16 +81,16 @@
         const bagRatio = FFS.state.B / Math.max(1, FFS.state.A);
         const diffPct = FFS.artworkProportionDeviation(FFS.state);
         const status = diffPct <= 3.5
-          ? `<span style="color:#166534;font-weight:700;">✓ Совпадает (Δ ${diffPct.toFixed(1)}%)</span>`
-          : `<span style="color:#92400e;font-weight:700;">Отклонение ${diffPct.toFixed(1)}% — проверьте обрезку</span>`;
+          ? `<span style="color:#166534;font-weight:700;">Совпадает, расхождение ${diffPct.toFixed(1)}%</span>`
+          : `<span style="color:#92400e;font-weight:700;">Расхождение ${diffPct.toFixed(1)}%, проверьте обрезку</span>`;
         ratioEl.innerHTML =
-          `Пропорция рамки ОМ: <b>${imgRatio.toFixed(3)}</b> (B/A = <b>${bagRatio.toFixed(3)}</b>)<br>` +
-          `Соответствие формату: ${status}`;
+          `Пропорция макета <b>${imgRatio.toFixed(3)}</b>, полотно B/A <b>${bagRatio.toFixed(3)}</b><br>` +
+          status;
       }
     } else {
-      if (lbl) lbl.textContent = 'Нажмите или перетащите картинку ОМ';
-      if (meta) meta.textContent = 'PNG, JPG, WebP • Совмещение на 2D и 3D';
-      if (ratioEl) ratioEl.textContent = 'Загрузите изображение ОМ для контроля пропорций B/A.';
+      if (lbl) lbl.textContent = 'Нажмите или перетащите картинку макета';
+      if (meta) meta.textContent = 'PNG, JPG, WebP. Картинка ляжет на чертёж и на рукав';
+      if (ratioEl) ratioEl.textContent = 'Загрузите макет, чтобы сверить его пропорции с шириной B и длиной A.';
     }
   };
 
@@ -104,7 +104,7 @@
       if (uploaded) {
         FFS.state.omShow2D = FFS.state.omShow3D = true;
         FFS.syncStateToInputs();
-        FFS.showToast(`Макет «${source.name}» загружен`);
+        FFS.showToast(`Макет ${source.name} загружен`);
       }
       FFS.updateAll(false);
     };
@@ -153,7 +153,7 @@
     FFS.restoreArtwork(null);
     FFS.updateArtworkUI();
     if (typeof FFS.updateAll === 'function') FFS.updateAll(false);
-    if (typeof FFS.showToast === 'function') FFS.showToast('Макет ОМ убран');
+    if (typeof FFS.showToast === 'function') FFS.showToast('Макет убран');
   };
 
   FFS.resetArtworkCrop = function () {
@@ -245,8 +245,8 @@
       const rBag = FFS.state.B / Math.max(1, FFS.state.A);
       const diff = Math.abs(rSel - rBag) / rBag * 100;
       stats.textContent =
-        `Л:${cropDraft.L.toFixed(1)}% П:${cropDraft.R.toFixed(1)}% В:${cropDraft.T.toFixed(1)}% Н:${cropDraft.B.toFixed(1)}% | ` +
-        `Рамка ${rSel.toFixed(3)} vs B/A ${rBag.toFixed(3)} (Δ ${diff.toFixed(1)}%)`;
+        `Лево ${cropDraft.L.toFixed(1)}%, право ${cropDraft.R.toFixed(1)}%, верх ${cropDraft.T.toFixed(1)}%, низ ${cropDraft.B.toFixed(1)}%. ` +
+        `Рамка ${rSel.toFixed(3)}, полотно B/A ${rBag.toFixed(3)}, расхождение ${diff.toFixed(1)}%`;
     }
   }
 
@@ -308,7 +308,7 @@
     FFS.updateArtworkUI();
     FFS.closeCropModal();
     if (typeof FFS.updateAll === 'function') FFS.updateAll(false);
-    if (typeof FFS.showToast === 'function') FFS.showToast('Рамка макета ОМ применена');
+    if (typeof FFS.showToast === 'function') FFS.showToast('Рамка макета применена');
   };
 
   const seamBandMm = 4;
