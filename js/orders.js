@@ -210,7 +210,8 @@
       const shift = key === 'S2' ? `, сдвиг ${mm(s.S2off)}` : key === 'S3' ? `, сдвиг ${mm(s.S3off)}` : '';
       items.push([`Продольный шов ${key}`, `от наружного края T1 ${mm(g['seam' + key])}${shift}`]);
     }
-    if (g.channel) items.push(['Зазор S1-S3', mm(g.channel.width)]);
+    const channelInfo = FFS.describeChannel(s, g);
+    if (channelInfo) items.push(['Воздушный клапан', channelInfo.text]);
     if (s.transOn) items.push(['Поперечные швы', `Верх ${mm(s.topSeal)} · низ ${mm(s.botSeal)} · мёртвая зона ${mm(s.deadZone)}`]);
     for (const [enabled, strips, width, align, label, prefix] of [
       [s.embOn, s.E, s.embW, s.embAlign, 'Тиснение', 'E'],
@@ -259,7 +260,8 @@
       ['Тыл и фальцы', back],
       ['Оснастка Polytex', tooling.text]
     ];
-    if (g.channel) facts.push(['Зазор S1-S3', mm(g.channel.width)]);
+    const channelInfo = FFS.describeChannel(s, g);
+    if (channelInfo) facts.push(['Воздушный клапан', channelInfo.text]);
     const coords = element('p', `Размеры в мм. Отсчёт шва идёт от наружного края кромки T1, это не отдельная ось. По длине отсчёт от верхнего края. Ориентация печати ${schemeName}. Кромка T1 ${s.t1InB3 ? 'входит' : 'не входит'} в клапан B3. Кромка T1 на чертеже ${s.mirror2d ? 'справа' : 'слева'}.`);
     const status = checkStatus(currentChecks);
     const findings = currentChecks.filter(row => row.status !== 'muted').map(row => [severity(row), `${row.label} · ${row.text}`]);
