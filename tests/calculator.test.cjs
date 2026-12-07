@@ -281,7 +281,7 @@ test('Polytex ski class follows the Small, Medium and Large table', () => {
   assert.match(outside.detail, new RegExp(gusset(300, 0, 0)));
   mentionsTable(outside);
 
-  assert.equal(ski({ B1: 320, B2: 150 }).text, 'Polytex оснастка большие');
+  assert.equal(ski({ B1: 320, B2: 150 }).text, 'Polytex оснастка средние; большие');
   assert.equal(ski({ B1: 320, B2: 280, B2tolP: 10 }).text, 'Polytex оснастка большие');
   assert.equal(ski({ B1: 320, B2: 280, B2tolP: 11 }).cls, 'pill-warn');
   assert.equal(ski({ B1: 289.4, B2: 100 }).text, 'Polytex оснастка маленькие');
@@ -444,4 +444,29 @@ test('a 1500 mm web with auto B4 stays uncrossed through the fold', () => {
     const flat = F.evalProfile(x, 0, s, g);
     assert.ok(Math.abs(flat.x - x + g.xCenter) < 1e-6 && flat.z === 0);
   }
+});
+
+test('Polytex lists both eligible classes without changing thresholds or tolerance', () => {
+  const ski = values => F.evalPolytexTooling(order({ B2tolM: 0, B2tolP: 0, ...values }));
+  for (const B1 of [320, 350, 600]) {
+    for (const B2 of [10, 120, 150, 200]) {
+      const row = ski({ B1, B2 });
+      assert.equal(row.cls, 'pill-info');
+      assert.equal(row.text, 'Polytex оснастка средние; большие');
+      assert.match(row.detail, /Средние.*Большие/);
+    }
+  }
+  assert.equal(ski({ B1: 319.9, B2: 150 }).text, 'Polytex оснастка средние');
+  assert.equal(ski({ B1: 320, B2: 200.1 }).text, 'Polytex оснастка большие');
+  assert.equal(ski({ B1: 320, B2: 290 }).text, 'Polytex оснастка большие');
+  assert.match(ski({ B1: 320, B2: 290.1 }).text, /вне/);
+  const mixed = ski({ B1: 350, B2: 195, B2tolP: 10 });
+  assert.equal(mixed.cls, 'pill-warn');
+  assert.match(mixed.text, /средние, фальц 205; большие/);
+  assert.match(mixed.detail, /это больше 200 мм/);
+  assert.match(mixed.detail, /Большие/);
+  assert.equal(ski({ B1: 350, B2: 195, B2tolP: 5 }).cls, 'pill-info');
+  assert.equal(ski({ B1: 270, B2: 120 }).text, 'Polytex оснастка маленькие');
+  assert.equal(ski({ B1: 270, B2: 120.1 }).text, 'Polytex оснастка средние, предел');
+  assert.equal(ski({ B1: 200, B2: 120 }).text, 'Polytex оснастка маленькие, предел');
 });
