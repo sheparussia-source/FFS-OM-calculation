@@ -56,6 +56,13 @@
     return { channel, seamErrors, sumB, s1L, b3Net, b4Eff, s2, s4, s5, s7, s8, xCenter, halfPerim, backOverlap, seamS1, seamS2, seamS3 };
   };
 
+  // Чертёж и 3D показывают всё полотно. Масштаб ОМ остаётся по заказанной ширине B.
+  FFS.filmSpan = function (st, g) {
+    const web = st || FFS.state;
+    const geom = g || FFS.getGeom(web);
+    return Math.max(web.B, geom.sumB, 1);
+  };
+
   FFS.getStripBounds = function (val, w, align) {
     const left = align === 'center' ? val - w / 2 : val;
     return { left, right: left + w, center: left + w / 2 };
@@ -473,9 +480,10 @@
 
   // The profile is piecewise linear between these creases and the outer layer ramp.
   FFS.profileIntersection = function (st, g, fold) {
+    const end = FFS.filmSpan(st, g);
     const cuts = [0, Math.max(0, g.s2 - 10), g.s2, g.s2 + st.B2 / 2, g.s4, g.s5,
-      g.s5 + st.B2 / 2, g.s7, g.s8, st.B];
-    const ends = [...new Set(cuts.filter(x => x <= st.B))];
+      g.s5 + st.B2 / 2, g.s7, g.s8, end];
+    const ends = [...new Set(cuts.filter(x => x >= 0 && x <= end))];
     const points = ends.map(x => FFS.evalProfile(x, fold, st, g));
     for (let i = 0; i + 1 < points.length; i++) {
       const a = points[i], b = points[i + 1];
@@ -499,7 +507,7 @@
   FFS.getProfilePanels = function (S) {
     const st = S || FFS.state;
     const g = FFS.getGeom(st);
-    const maxS = st.B;
+    const maxS = FFS.filmSpan(st, g);
     const cuts = [0, g.s2, g.s2 + st.B2 / 2, g.s4, g.s5, g.s5 + st.B2 / 2, g.s7, maxS];
     if (g.b4Eff + st.T2 > st.B1 && g.s8 > g.s7 && g.s8 < maxS) cuts.splice(-1, 0, g.s8);
     const panels = [];

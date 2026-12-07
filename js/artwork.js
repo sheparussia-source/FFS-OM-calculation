@@ -343,6 +343,19 @@
     return { mean: sum / (last - first), max };
   }
 
+  // Сдвиг до 3 мм ещё считается продолжением рисунка. Цвета сравниваются отдельно.
+  FFS.describeSeamArtwork = function (colorsMatch, shiftMm, uniform) {
+    const result = (status, text) => [{ label: 'Стык рисунка на шве S1', status, text }];
+    const shift = Math.abs(Number(shiftMm) || 0);
+    if (colorsMatch && shift <= 3) {
+      return uniform
+        ? result('ok', 'Однотонные участки на стыке совпадают')
+        : result('ok', 'Рисунок на шве S1 продолжается');
+    }
+    if (colorsMatch) return result('warn', `Рисунок на шве S1 смещён на ${shift} мм`);
+    return result('warn', 'Цвет или рисунок на шве S1 не совпадает');
+  };
+
   FFS.analyzeSeamArtwork = function (st = FFS.state) {
     if (!st.S1 || !FFS.hasArtwork()) return [];
     const g = FFS.getGeom(st);
@@ -361,23 +374,24 @@
     // The thresholds are for a raster preview and do not grade print quality.
     const matches = score => score.mean <= 12 && score.max <= 48;
     const aligned = compareSeamBands(left, right, 0);
+    const uniform = left.every(rgb => rgb.every((value, c) => Math.abs(value - left[0][c]) <= 12));
     let rows;
     if (matches(aligned)) {
-      const uniform = left.every(rgb => rgb.every((value, c) => Math.abs(value - left[0][c]) <= 12));
-      rows = uniform ? result('ok', 'Однотонные участки на стыке совпадают') : result('ok', 'Рисунок на шве S1 продолжается');
+      rows = FFS.describeSeamArtwork(true, 0, uniform);
     } else {
       let bestShift = 0;
-      let bestDifference = aligned.mean;
+      let bestCost = Infinity;
       for (let shift = -6; shift <= 6; shift++) {
         if (shift === 0) continue;
         const score = compareSeamBands(left, right, shift);
-        if (matches(score) && score.mean + 0.5 * Math.abs(shift) < bestDifference) {
-          bestDifference = score.mean + 0.5 * Math.abs(shift);
+        if (!matches(score)) continue;
+        const cost = score.mean + 0.5 * Math.abs(shift);
+        if (cost < bestCost) {
+          bestCost = cost;
           bestShift = shift;
         }
       }
-      rows = bestShift ? result('warn', `Рисунок на шве S1 смещён на ${Math.abs(bestShift) * seamBinMm} мм`)
-        : result('warn', 'Цвет или рисунок на шве S1 не совпадает');
+      rows = FFS.describeSeamArtwork(bestShift !== 0, Math.abs(bestShift) * seamBinMm, uniform);
     }
     seamCache = { image: FFS.artwork.img, key, rows };
     return rows;

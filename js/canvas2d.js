@@ -50,7 +50,7 @@
     let ox, oy, scale, oxRight;
     if (dragState && dragState.frozenLayout) {
       ({ ox, oy, scale, oxRight } = dragState.frozenLayout);
-      const spanB = Math.max(S.B, g.sumB, 1);
+      const spanB = FFS.filmSpan(S, g);
       if (S.mirror2d) {
         ox = oxRight - spanB * scale;
       } else {
@@ -58,7 +58,7 @@
       }
     } else {
       const padL = 46, padR = 78, padT = 56, padB = 104;
-      const filmB = Math.max(S.B, g.sumB, 1);
+      const filmB = FFS.filmSpan(S, g);
       const effB = Math.max(filmB, 100);
       const effA = Math.max(S.A, 100);
       const baseScale = Math.min((W - padL - padR) / effB, (H - padT - padB) / effA);
@@ -68,7 +68,7 @@
       oxRight = ox + filmB * scale;
     }
 
-    const filmB = Math.max(S.B, g.sumB, 1);
+    const filmB = FFS.filmSpan(S, g);
     const webW = filmB * scale;
     const webH = S.A * scale;
     lastLayout = { ox, oy, scale, webW, webH, oxRight };
@@ -90,10 +90,11 @@
       { key: 'T2', label: 'T2', a: g.s8, b: g.sumB, fill: '#f1f5f9' }
     ];
 
-    const film = rectX(0, S.B);
+    const film = rectX(0, filmB);
+    const ordered = rectX(0, S.B);
     const deferredBadges = [];
 
-    // Clip film interior
+    // Clip film interior. The ordered width B is only the artwork scale.
     ctx2d.save();
     ctx2d.beginPath();
     ctx2d.rect(film.x, oy, film.w, webH);
@@ -158,7 +159,7 @@
     // Uploaded OM artwork overlay (XOR flip keeps artwork locked to film T1..T2 in both normal & mirrored 2D)
     if (S.omShow2D && typeof FFS.hasArtwork === 'function' && FFS.hasArtwork()) {
       const effFlipX = Boolean(S.omFlipX) !== Boolean(S.mirror2d);
-      FFS.drawArtworkOnCtx(ctx2d, film.x, oy, film.w, webH, effFlipX, Boolean(S.omRot180), (S.omOpacity2D ?? 55) / 100, S);
+      FFS.drawArtworkOnCtx(ctx2d, ordered.x, oy, ordered.w, webH, effFlipX, Boolean(S.omRot180), (S.omOpacity2D ?? 55) / 100, S);
     }
 
     // Transverse weld seams & dead zones (top / bottom along A)

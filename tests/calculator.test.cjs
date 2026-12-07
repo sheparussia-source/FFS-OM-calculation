@@ -4,6 +4,7 @@ const assert = require('node:assert/strict');
 global.window = {};
 require('../js/presets.js');
 require('../js/geometry.js');
+require('../js/artwork.js');
 const F = window.FFS;
 function order(values = {}) {
   return F.sanitizeState({ ...F.cloneDefaultState(), ...values });
@@ -90,6 +91,44 @@ test('the outer 8 mm lip covers the 32 mm lip throughout the final folding stage
       assert.ok(outer.z < inner.z);
     }
   }
+});
+
+test('the drawn web is the larger of ordered B and the segment sum', () => {
+  const fit = order();
+  assert.equal(F.filmSpan(fit), 880);
+  assert.equal(F.getProfilePanels(fit).at(-1).at(-1), 880);
+
+  const over = order({ B: 400, B1: 80, B2: 400, B3: 150, B4: 150, autoB: false, autoB4: false });
+  const g = F.getGeom(over);
+  assert.equal(g.sumB, 1220);
+  assert.equal(F.filmSpan(over, g), 1220);
+  assert.equal(F.getProfilePanels(over).at(-1).at(-1), 1220);
+
+  const wide = order({ B: 1200, autoB: false, autoB4: false });
+  assert.equal(F.getGeom(wide).sumB, 880);
+  assert.equal(F.filmSpan(wide), 1200);
+  assert.equal(F.getProfilePanels(wide).at(-1).at(-1), 1200);
+});
+
+test('a seam-artwork shift within 3 mm still counts as a continuation', () => {
+  const row = (colors, shift, uniform) => F.describeSeamArtwork(colors, shift, uniform)[0];
+  assert.equal(row(true, 0, false).status, 'ok');
+  assert.equal(row(true, 2, false).text, 'Рисунок на шве S1 продолжается');
+  assert.equal(row(true, -3, true).text, 'Однотонные участки на стыке совпадают');
+  assert.equal(row(true, 4, false).status, 'warn');
+  assert.match(row(true, 4, false).text, /смещён на 4 мм/);
+  assert.match(row(false, 2, false).text, /не совпадает/);
+  assert.notEqual(row(false, 0, true).status, 'ok');
+
+  F.artwork = { img: null, fileName: '', naturalW: 0, naturalH: 0 };
+  assert.deepEqual(F.analyzeSeamArtwork(order({ S1: true })), []);
+  F.artwork = { img: {}, fileName: 'x', naturalW: 8, naturalH: 8 };
+  const past = order({ B: 400, B1: 80, B2: 400, autoB: false, autoB4: false, S1: true });
+  const unavailable = F.analyzeSeamArtwork(past);
+  assert.equal(unavailable[0].status, 'warn');
+  assert.match(unavailable[0].text, /Недостаточно/);
+  assert.equal(F.getGeom(past).seamS1, 968);
+  F.artwork = { img: null, fileName: '', naturalW: 0, naturalH: 0 };
 });
 
 test('1020 and 1030 mm webs fold without crossing at every quarter percent', () => {
