@@ -1,0 +1,244 @@
+(function (root) {
+  'use strict';
+
+  const FFS = root.FFS;
+  const $ = FFS.$;
+  const number = FFS.formatNum;
+  const dimensions = ['A', 'B', 'B1', 'B2', 'B3', 'B4', 'T1', 'T2'];
+  const exampleName = 'Учебный заказ · FFS 880 × 700';
+  // 35 мм — текущий шаг форсунок станка. Только текст справки.
+  const nozzlePitchNote = 'Шаг форсунок станка 35 мм. Положение S2 и S3 задаётся сдвигом. Сдвиг S3 0 мм ставит шов на край B4.';
+  let savedState, savedArtwork, orderExample = false, storedOnlyInSession = false;
+  let currentChecks = [];
+
+  function orderName() {
+    return FFS.getPresetById(FFS.ui.activePresetId)?.name || (orderExample ? exampleName : 'Новый расчёт');
+  }
+
+  FFS.hasOrderChanges = function () {
+    return savedState !== JSON.stringify(FFS.state) || savedArtwork !== FFS.artwork.source;
+  };
+
+  FFS.rememberOrder = function ({ example = false, sessionOnly = false } = {}) {
+    savedState = JSON.stringify(FFS.state);
+    savedArtwork = FFS.artwork.source;
+    orderExample = example;
+    storedOnlyInSession = sessionOnly;
+    FFS.updateOrderHeader();
+  };
+
+  FFS.updateOrderHeader = function () {
+    $('order-name').textContent = orderName();
+    const dirty = FFS.hasOrderChanges();
+    $('order-status').textContent = dirty ? 'Есть несохранённые изменения'
+      : storedOnlyInSession ? 'Сохранён только в этой сессии'
+      : FFS.ui.activePresetId ? 'Сохранён' : (orderExample ? 'Учебный пример' : 'Черновик');
+    $('order-status').classList.toggle('unsaved', dirty || storedOnlyInSession);
+    $('example-note').hidden = !orderExample;
+    $('btn-save-copy').disabled = !FFS.ui.activePresetId && !orderExample;
+  };
+
+  FFS.confirmOrderChange = function () {
+    return !FFS.hasOrderChanges() || root.confirm('В текущем расчёте есть несохранённые изменения. Открыть другой расчёт?');
+  };
+
+  function openExample() {
+    if (!FFS.confirmOrderChange()) return;
+    FFS.loadDefaultTemplate();
+    Object.assign(FFS.state, { transOn: true, pmOn: true, pmX: 60, pmY: 70 });
+    FFS.syncStateToInputs();
+    FFS.rememberOrder({ example: true });
+    FFS.switchTab('geo', $('tab-btn-geo'));
+    FFS.updateAll(true);
+  }
+
+  function fieldFor(row) {
+    if (row.field) return row.field;
+    const strip = row.label.match(/[EP][1-5](?!\d)/);
+    if (strip) return strip[0];
+    if (row.label.includes('C1/D1')) return 'C1';
+    if (row.label.includes('C2/D2')) return 'C2';
+    if (row.label.includes('F/G')) return 'F';
+    if (row.label.startsWith('Фотометка')) return row.label.includes('по Y') ? 'pmY' : 'pmX';
+    if (row.label === 'Автоподбор' || row.label.startsWith('Лицо=Тыл')) return 'symMargin';
+    if (row.label.startsWith('Поперечные')) return 'topSeal';
+    if (row.label.startsWith('Мёртвые')) return 'deadZone';
+    if (row.label.includes('рисунка') || row.label === 'Пропорции ОМ') return 'om-file';
+    return '';
+  }
+
+  function focusField(key) {
+    let field = $('in-' + key);
+    if (key === 'om-file') field = $('om-dropzone');
+    if (field?.disabled && (key === 'B4' || key === 'B')) field = $('in-auto' + key);
+    const tab = field?.closest('.tab-body');
+    if (!tab) return;
+    const name = tab.id.slice(4);
+    FFS.switchTab(name, $('tab-btn-' + name));
+    const disclosure = field.closest('details');
+    if (disclosure) disclosure.open = true;
+    field.focus({ preventScroll: true });
+    field.scrollIntoView({ block: 'center', inline: 'nearest' });
+    FFS.highlightDimension(dimensions.includes(key) ? key : '');
+  }
+
+  function severity(row) {
+    return { err: 'Ошибка', warn: 'Предупреждение', pending: 'Не проверено', ok: 'OK', muted: 'Справка' }[row.status];
+  }
+
+  function checkStatus(rows) {
+    const errors = rows.filter(r => r.status === 'err').length;
+    const warnings = rows.filter(r => r.status === 'warn').length;
+    if (errors) return { text: 'Есть ошибки', count: errors, tone: 'err' };
+    if (warnings) return { text: 'Есть предупреждения', count: warnings, tone: 'warn' };
+    return { text: 'Геометрия сходится', count: 0, tone: 'ok' };
+  }
+
+  function element(tag, text, className) {
+    const node = document.createElement(tag);
+    if (text) node.textContent = text;
+    if (className) node.className = className;
+    return node;
+  }
+
+  FFS.renderOrderChecks = function (rows) {
+    const state = FFS.state;
+    currentChecks = [...rows];
+    if (state.S1 && !FFS.hasArtwork()) currentChecks.push({
+      label: 'Стык рисунка на S1', status: 'pending', field: 'om-file', text: 'Загрузите ОМ, чтобы проверить стык'
+    });
+    if (FFS.hasArtwork()) {
+      const deviation = FFS.artworkProportionDeviation(state);
+      if (deviation > 3.5) currentChecks.push({
+        label: 'Пропорции ОМ', status: 'warn', text: `Отклонение от B/A на ${deviation.toFixed(1)}%. Проверьте рамку обрезки.`, field: 'omCropL'
+      });
+    }
+    for (const [enabled, strips, label, field] of [
+      [state.embOn, state.E, 'Тиснение E1–E5', 'E1'], [state.perfOn, state.P, 'Перфорация P1–P4', 'P1']
+    ]) {
+      if (enabled && strips.every(value => value === null)) currentChecks.push({ label, status: 'warn', text: 'Обработка включена. Задайте координаты.', field });
+    }
+    currentChecks.push({ label: 'Шаг форсунок', status: 'muted', text: nozzlePitchNote });
+    const rank = { err: 0, warn: 1, pending: 2, ok: 3, muted: 4 };
+    currentChecks.sort((a, b) => rank[a.status] - rank[b.status]);
+    const status = checkStatus(currentChecks);
+    const summary = $('order-check-summary');
+    summary.className = 'pill pill-' + status.tone;
+    summary.textContent = status.text;
+    const shortcut = $('btn-order-check');
+    shortcut.className = 'btn pill-' + status.tone;
+    shortcut.textContent = status.count ? `Проверка заказа · ${status.count}` : 'Проверка заказа';
+
+    const list = $('sym-list');
+    const focused = list.contains(document.activeElement) ? document.activeElement.dataset.check : null;
+    const items = currentChecks.map(row => {
+      const key = fieldFor(row);
+      const item = element(key ? 'button' : 'div', '', 'check-item');
+      if (key) {
+        item.type = 'button';
+        item.dataset.check = `${key}:${row.label}:${row.text}`;
+        item.addEventListener('click', () => focusField(key));
+      }
+      const label = element('strong', row.label);
+      const text = element('span', `${severity(row)} · ${row.text}`, 'sym-' + row.status);
+      item.append(label, text);
+      return item;
+    });
+    list.replaceChildren(...items);
+    if (focused) items.find(item => item.dataset.check === focused)?.focus({ preventScroll: true });
+  };
+
+  function printRows(rows) {
+    const table = element('table');
+    const body = table.createTBody();
+    for (const [label, value] of rows) {
+      const row = body.insertRow();
+      const header = element('th', label);
+      header.scope = 'row';
+      row.append(header);
+      row.insertCell().textContent = value;
+    }
+    return table;
+  }
+
+  function mm(value) { return `${number(value)} мм`; }
+
+  function printOperations(s, g) {
+    const items = [];
+    for (const key of ['S3', 'S2', 'S1']) {
+      if (!s[key]) continue;
+      const shift = key === 'S2' ? `, сдвиг ${mm(s.S2off)}` : key === 'S3' ? `, сдвиг ${mm(s.S3off)}` : '';
+      items.push([`Продольный шов ${key}`, `X = ${mm(g['seam' + key])}${shift}`]);
+    }
+    if (g.channel) items.push(['Канал S1–S3', mm(g.channel.width)]);
+    if (s.transOn) items.push(['Поперечные швы', `Верх ${mm(s.topSeal)} · низ ${mm(s.botSeal)} · мёртвая зона ${mm(s.deadZone)}`]);
+    for (const [enabled, strips, width, align, label, prefix] of [
+      [s.embOn, s.E, s.embW, s.embAlign, 'Тиснение', 'E'],
+      [s.perfOn, s.P, s.perfW, s.perfAlign, 'Перфорация', 'P']
+    ]) {
+      if (!enabled) continue;
+      const coords = strips.flatMap((v, i) => v === null ? [] : [`${prefix}${i + 1} = ${mm(v)}`]);
+      items.push([label, `${coords.join(' · ') || 'Координаты не заданы'}. Ширина ${mm(width)}. Привязка ${align === 'center' ? 'по центру' : 'по краю'}.`]);
+    }
+    if (s.cutExtOn) items.push(['Внешние разрезы', `C1 = ${mm(s.C1)} · D1 = ${mm(s.D1)} · ${s.cutExtPat}`]);
+    if (s.cutIntOn) items.push(['Внутренние разрезы', `C2 = ${mm(s.C2)} · D2 = ${mm(s.D2)} · ${s.cutIntPat}`]);
+    if (s.fgOn) items.push(['Тиснение в клапане', `F = ${mm(s.F)} · G = ${mm(s.G)}`]);
+    if (s.pmOn) items.push(['Фотометка', `X = ${mm(s.pmX)} · Y = ${mm(s.pmY)} · ${number(s.pmW)} × ${mm(s.pmH)}`]);
+    return items.length ? items : [['Обработка', 'Выключена']];
+  }
+
+  FFS.preparePrintSheet = function () {
+    FFS.updateBadgesAndSummary();
+    const s = FFS.state, g = FFS.getGeom(s);
+    const sheet = $('print-sheet');
+    const heading = element('h1', orderName());
+    const sub = element('p', `Лист расчёта FFS · ${new Date().toLocaleDateString('ru-RU')}`);
+    const drawing = FFS.makePrintDrawing();
+    drawing.className = 'print-drawing';
+    drawing.setAttribute('aria-label', '2D-развёртка полотна');
+    const sizeList = element('dl', '', 'print-dimensions');
+    for (const key of dimensions) {
+      const pair = element('div');
+      pair.append(element('dt', key), element('dd', mm(s[key])));
+      sizeList.append(pair);
+    }
+    const coords = element('p', `Координаты в мм. Отсчёт X от кромки T1, Y от верхнего края. Схема ${s.scheme}. T1 ${s.t1InB3 ? 'входит' : 'не входит'} в B3.`);
+    const status = checkStatus(currentChecks);
+    const checks = currentChecks.map(row => [severity(row), `${row.label} · ${row.text}`]);
+    sheet.replaceChildren(heading, sub, drawing, sizeList, coords,
+      element('h2', 'Швы и обработка'), printRows(printOperations(s, g)),
+      element('h2', `Проверка · ${status.text}`), printRows(checks.length ? checks : [['Геометрия', 'Замечаний нет']]));
+  };
+
+  FFS.printOrder = function () {
+    FFS.preparePrintSheet();
+    root.print();
+  };
+
+  FFS.initOrders = function () {
+    $('btn-new-order').addEventListener('click', () => {
+      if (!FFS.confirmOrderChange()) return;
+      FFS.loadDefaultTemplate();
+      FFS.switchTab('geo', $('tab-btn-geo'));
+      $('in-A').focus();
+    });
+    $('btn-example').addEventListener('click', openExample);
+    $('btn-order-check').addEventListener('click', () => FFS.switchTab('check', $('tab-btn-check')));
+    const dropzone = $('om-dropzone');
+    dropzone.tabIndex = 0;
+    dropzone.setAttribute('role', 'button');
+    dropzone.addEventListener('keydown', e => {
+      if (e.key !== 'Enter' && e.key !== ' ') return;
+      e.preventDefault();
+      FFS.triggerUploadOM();
+    });
+    document.querySelector('aside').addEventListener('focusin', e => {
+      const key = e.target.id.replace(/^in-(auto)?/, '');
+      FFS.highlightDimension(dimensions.includes(key) ? key : '');
+    });
+    document.querySelector('aside').addEventListener('focusout', e => {
+      if (!e.relatedTarget?.closest('aside')) FFS.highlightDimension('');
+    });
+    root.addEventListener('beforeprint', FFS.preparePrintSheet);
+  };
+})(window);

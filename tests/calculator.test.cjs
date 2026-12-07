@@ -15,6 +15,15 @@ test('validate complete locale numbers', () => {
   for (const raw of ['850/900', '750,5,9', '45x', '1 2']) assert.ok(Number.isNaN(F.parseLocaleNumber(raw)));
 });
 
+test('shifts place the seams and 35 mm is not a placement constant', () => {
+  assert.equal(F.LONGITUDINAL_SEAM_PITCH, undefined);
+  const s = order({ S2: true, S2off: 0, S3: true, S3off: 0 });
+  const g = F.getGeom(s);
+  assert.equal(g.seamS3, g.s8);
+  assert.equal(g.seamS2, g.seamS1 + s.S2off);
+  assert.notEqual(g.channel.width, 70);
+});
+
 test('the active seams define the channel independently of the flap overlap', () => {
   const s = order({ B: 940, S3: true, S3off: 10, embOn: true, E: [875], embW: 15 });
   const g = F.getGeom(s);

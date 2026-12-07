@@ -462,18 +462,13 @@
       gx.fill();
     }
     const filmB = FFS.filmSpan(S, g);
-    if (S.S1 && g.seamS1 >= 0 && g.seamS1 <= filmB) {
-      const sp = FFS.evalProfile(g.seamS1, f, S);
-      gx.fillStyle = '#ef4444';
+    for (const [key, color, radius] of [['S3', '#a855f7', 3.0], ['S2', '#ea580c', 3.2], ['S1', '#ef4444', 3.2]]) {
+      const x = g['seam' + key];
+      if (!S[key] || x < 0 || x > filmB) continue;
+      const point = FFS.evalProfile(x, f, S, g);
+      gx.fillStyle = color;
       gx.beginPath();
-      gx.arc(ox + sp.x * sc, oy - sp.z * sc, 3.2, 0, Math.PI * 2);
-      gx.fill();
-    }
-    if (S.S3 && g.seamS3 >= 0 && g.seamS3 <= filmB) {
-      const sp3 = FFS.evalProfile(g.seamS3, f, S);
-      gx.fillStyle = '#a855f7';
-      gx.beginPath();
-      gx.arc(ox + sp3.x * sc, oy - sp3.z * sc, 3.0, 0, Math.PI * 2);
+      gx.arc(ox + point.x * sc, oy - point.z * sc, radius, 0, Math.PI * 2);
       gx.fill();
     }
   };

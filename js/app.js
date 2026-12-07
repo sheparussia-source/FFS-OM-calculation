@@ -9,6 +9,7 @@
     document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
     document.querySelectorAll('.tab-body').forEach(p => p.classList.remove('active'));
     btn.classList.add('active');
+    if (typeof FFS.highlightDimension === 'function') FFS.highlightDimension('');
     $('tab-' + name).classList.add('active');
   };
 
@@ -39,9 +40,8 @@
     sel.innerHTML = '';
     const baseOpt = document.createElement('option');
     baseOpt.value = '';
-    baseOpt.textContent = FFS.savedPresets.length
-      ? '— Базовый шаблон —'
-      : '— Нет сохранённых —';
+    baseOpt.textContent = FFS.savedPresets.length ? 'Выбрать заказ…' : 'Нет сохранённых заказов';
+    baseOpt.disabled = true;
     sel.appendChild(baseOpt);
 
     FFS.savedPresets.forEach(p => {
@@ -62,6 +62,7 @@
     FFS.ui.symNote = '';
     FFS.renderPresetSelect();
     FFS.syncStateToInputs();
+    FFS.rememberOrder();
     FFS.reset2DView();
     FFS.updateAll(true);
   };
@@ -82,37 +83,47 @@
     FFS.ui.symNote = '';
     FFS.renderPresetSelect();
     FFS.syncStateToInputs();
+    FFS.rememberOrder();
     FFS.reset2DView();
     FFS.updateAll(true);
     FFS.showToast(`Загружен пресет «${preset.name}»`);
   };
 
-  function updateSaveModalHint() {
-    const inp = $('preset-name-input');
-    const hint = $('preset-save-hint');
-    if (!inp || !hint) return;
-    const val = inp.value.trim();
-    const exists = val ? FFS.findPresetByName(val) : null;
-    if (exists) {
-      hint.textContent = `Пресет «${exists.name}» уже существует — текущие параметры перезапишут его.`;
-      hint.classList.add('overwrite');
-    } else {
-      hint.textContent = 'Пресет сохранится локально в браузере (можно выгрузить в JSON).';
-      hint.classList.remove('overwrite');
+  let saveCopy = false;
+  let saving = false;
+
+  function saveNameError() {
+    const name = $('preset-name-input').value.trim();
+    if (!name) return 'Укажите название заказа.';
+    const existing = FFS.findPresetByName(name);
+    if (existing && (saveCopy || existing.id !== FFS.ui.activePresetId)) {
+      return 'Заказ с таким названием уже существует. Укажите другое название.';
     }
+    return '';
   }
 
-  FFS.openSavePresetModal = function () {
+  function updateSaveModalHint() {
+    const error = saveNameError();
+    $('preset-save-hint').textContent = error || 'Заказ и его ОМ сохраняются в этом браузере.';
+    $('preset-save-hint').classList.toggle('overwrite', Boolean(error));
+    $('btn-confirm-save').disabled = Boolean(error) || saving;
+  }
+
+  FFS.openSavePresetModal = function (copy = false) {
+    if (saving || $('btn-save-preset').disabled) return;
     const modal = $('preset-modal');
     const inp = $('preset-name-input');
-    if (!modal || !inp) return;
-    const cur = FFS.ui.activePresetId ? FFS.getPresetById(FFS.ui.activePresetId) : null;
+    const current = FFS.getPresetById(FFS.ui.activePresetId);
     const S = FFS.state;
-    inp.value = cur ? cur.name : `FFS ${S.B}×${S.A} (B1=${S.B1}, B2=${S.B2})`;
+    const base = current?.name || $('order-name').textContent;
+    saveCopy = copy;
+    $('preset-modal-title').textContent = copy ? 'Сохранить как новый заказ' : 'Сохранить заказ';
+    inp.value = copy ? base.slice(0, 72) + ' (копия)' : (current?.name || `FFS ${S.B}×${S.A}`);
     updateSaveModalHint();
     modal.classList.add('open');
     modal.setAttribute('aria-hidden', 'false');
-    setTimeout(() => { inp.focus(); inp.select(); }, 20);
+    inp.focus();
+    inp.select();
   };
 
   FFS.closeSavePresetModal = function () {
@@ -123,22 +134,21 @@
   };
 
   FFS.confirmSavePreset = async function () {
-    const inp = $('preset-name-input');
-    if (!inp) return;
-    const name = inp.value.trim();
-    if (!name) {
-      inp.focus();
-      return;
-    }
-    const res = await FFS.saveCurrentAsPreset(name);
-    if (!res) return;
-    FFS.ui.activePresetId = res.preset.id;
-    FFS.renderPresetSelect();
-    FFS.closeSavePresetModal();
-    if (!res.stored) {
-      FFS.showToast(`Сохранено только в этой сессии. Используйте экспорт JSON для сохранения макета и параметров.`);
-    } else {
-      FFS.showToast(res.updated ? `Пресет «${res.preset.name}» обновлён` : `Пресет «${res.preset.name}» сохранён`);
+    if (saving || saveNameError()) return;
+    saving = true;
+    updateSaveModalHint();
+    try {
+      const res = await FFS.saveCurrentAsPreset($('preset-name-input').value);
+      if (!res) return;
+      FFS.ui.activePresetId = res.preset.id;
+      FFS.rememberOrder({ sessionOnly: !res.stored });
+      FFS.renderPresetSelect();
+      FFS.closeSavePresetModal();
+      FFS.showToast(res.stored ? `Заказ «${res.preset.name}» сохранён`
+        : 'Заказ сохранён только в этой сессии. Скачайте пресеты JSON.');
+    } finally {
+      saving = false;
+      updateSaveModalHint();
     }
   };
 
@@ -149,6 +159,7 @@
     if (!root.confirm(`Удалить пресет «${cur.name}»?`)) return;
     if (!await FFS.deletePresetById(cur.id)) { FFS.showToast('Не удалось удалить пресет'); return; }
     FFS.ui.activePresetId = '';
+    FFS.rememberOrder();
     FFS.renderPresetSelect();
     FFS.showToast(`Пресет «${cur.name}» удалён`);
   };
@@ -197,7 +208,7 @@
     $('in-T1').value = FFS.formatNum(S.T1);
     $('in-T2').value = FFS.formatNum(S.T2);
     $('in-t1InB3').checked = S.t1InB3;
-    $('lbl-B3').textContent = S.t1InB3 ? `B3 (вкл. T1, чист. ${Math.max(0, S.B3 - S.T1)})` : 'B3 (Внешний клапан)';
+    $('lbl-B3').textContent = S.t1InB3 ? `B3 (вкл. T1, чист. ${Math.max(0, S.B3 - S.T1)})` : 'B3 · Внешний клапан';
 
     $('in-symMode').value = S.symMode;
     $('in-symMargin').value = FFS.formatNum(S.symMargin);
@@ -305,6 +316,7 @@
     const S = FFS.state;
     const g = FFS.getGeom(S);
     const diff = Math.round((S.B - g.sumB) * 10) / 10;
+    const rows = [];
 
     const bb = $('badge-balance');
     if (Math.abs(diff) < 0.5) {
@@ -313,19 +325,43 @@
     } else {
       bb.className = 'pill pill-err';
       bb.textContent = `⚠ Невязка B: ${diff > 0 ? '+' : ''}${diff} мм`;
+      rows.push({
+        label: 'Ширина полотна B', status: 'err', field: 'B',
+        text: `Сумма участков ${FFS.formatNum(g.sumB)} мм, ширина полотна ${FFS.formatNum(S.B)} мм. Проверьте B или включите авторасчёт.`
+      });
     }
 
     const bBack = $('badge-back');
     const warn3d = $('warn-3d');
     const errs3d = [];
 
-    if (S.B4 < 0) errs3d.push(`Не хватает ширины полотна B: расчётный B4 = ${FFS.formatNum(S.B4)} мм!`);
-    if (S.B2 >= S.B1) errs3d.push(`Фальц B2 (${S.B2}) ≥ B1 (${S.B1}): самопересечение фальцев!`);
-    if (g.backOverlap < -0.5) errs3d.push(`Тыл не смыкается: разрыв ${Math.abs(Math.round(g.backOverlap))} мм (B3+B4 < B1)!`);
-    if (g.b3Net > S.B1) errs3d.push(`Внешний клапан B3 (${g.b3Net}) шире рукава B1 (${S.B1})!`);
-    if (S.B4 > S.B1) errs3d.push(`Внутренний клапан B4 (${S.B4}) шире рукава B1 (${S.B1})!`);
+    if (S.B4 < 0) {
+      errs3d.push(`Не хватает ширины полотна B: расчётный B4 = ${FFS.formatNum(S.B4)} мм!`);
+      rows.push({ label: 'Внутренний клапан B4', status: 'err', field: 'B', text: `Не хватает ${FFS.formatNum(-S.B4)} мм полотна. Проверьте B и ширину участков.` });
+    }
+    if (S.B2 >= S.B1) {
+      errs3d.push(`Фальц B2 (${S.B2}) ≥ B1 (${S.B1}): самопересечение фальцев!`);
+      rows.push({ label: 'Глубина фальца B2', status: 'err', field: 'B2', text: 'Фальц не помещается по ширине лица. Уменьшите B2 или проверьте B1.' });
+    }
+    if (g.backOverlap < -0.5) {
+      errs3d.push(`Тыл не смыкается: разрыв ${Math.abs(Math.round(g.backOverlap))} мм (B3+B4 < B1)!`);
+      rows.push({ label: 'Тыл пакета', status: 'err', field: 'B3', text: `Между клапанами зазор ${FFS.formatNum(-g.backOverlap)} мм. Проверьте B3 и B4.` });
+    }
+    if (g.b3Net > S.B1) {
+      errs3d.push(`Внешний клапан B3 (${g.b3Net}) шире рукава B1 (${S.B1})!`);
+      rows.push({ label: 'Внешний клапан B3', status: 'err', field: 'B3', text: 'Клапан шире лица B1. Проверьте его ширину.' });
+    }
+    if (S.B4 > S.B1) {
+      errs3d.push(`Внутренний клапан B4 (${S.B4}) шире рукава B1 (${S.B1})!`);
+      rows.push({ label: 'Внутренний клапан B4', status: 'err', field: 'B4', text: 'Клапан шире лица B1. Проверьте его ширину.' });
+    }
 
     errs3d.push(...g.seamErrors);
+    for (const text of g.seamErrors) {
+      const name = text.slice(0, 2);
+      const field = name === 'S2' ? 'S2off' : name === 'S3' ? 'S3off' : 'S1';
+      rows.push({ label: `Продольный шов ${name}`, status: 'err', text, field });
+    }
     if (errs3d.length) {
       bBack.className = 'pill pill-err';
       bBack.textContent = S.B4 < 0 ? `⚠ B4 = ${FFS.formatNum(S.B4)} мм!` : (S.B2 >= S.B1 ? '⚠ B2 ≥ B1!' : (g.backOverlap < 0 ? `⚠ Разрыв тыла ${Math.abs(Math.round(g.backOverlap))} мм` : (g.seamErrors.length ? '⚠ Шов за полотном' : '⚠ Клапан > B1!')));
@@ -345,6 +381,7 @@
     const bt = $('badge-tooling');
     bt.className = 'pill ' + tl.cls;
     bt.textContent = tl.text;
+    if (tl.cls === 'pill-warn') rows.push({ label: 'Оснастка POLYTEX', status: 'warn', text: tl.detail, field: 'B2' });
 
     $('geo-summary').innerHTML =
       `Σ сегментов: <b>${FFS.formatNum(g.sumB)} мм</b> (B = ${FFS.formatNum(S.B)} мм)<br>` +
@@ -357,21 +394,10 @@
       (S.transOn ? `Раб. высота A<sub>эфф</sub>: <b>${FFS.getTransverseGeom(S).effA} мм</b> (швы ${S.topSeal}/${S.botSeal}, м/з ±${S.deadZone})<br>` : '') +
       `Оснастка: <b>${tl.detail}</b>`;
 
-    const symEl = $('sym-list');
-    const checks = FFS.analyzeEmbossingAndPerf(S).concat(
-      typeof FFS.analyzeSeamArtwork === 'function' ? FFS.analyzeSeamArtwork(S) : []
-    );
-    if (!checks.length) {
-      const hasStrips = (S.embOn && S.E.some(v => v !== null)) || (S.perfOn && S.P.some(v => v !== null));
-      const hasOperations = hasStrips || S.fgOn || S.cutExtOn || S.cutIntOn || S.pmOn || S.transOn;
-      const idle = hasOperations ? 'Коллизий не обнаружено' : (S.embOn || S.perfOn ? 'Координаты не заданы' : 'Обработка выключена');
-      symEl.innerHTML = `<div class="sym-row"><span class="sym-muted">${idle}</span></div>`;
-    } else {
-      symEl.innerHTML = checks.map(c =>
-        `<div class="sym-row"><span>${c.label}</span><span class="sym-${c.status}">${c.text}</span></div>`
-      ).join('');
-    }
-
+    const operations = FFS.analyzeEmbossingAndPerf(S).filter(row => row.label !== 'Продольный шов');
+    const artwork = typeof FFS.analyzeSeamArtwork === 'function' ? FFS.analyzeSeamArtwork(S) : [];
+    FFS.renderOrderChecks([...rows, ...operations, ...artwork]);
+    FFS.updateOrderHeader();
   };
 
   let redrawPending = false;
@@ -431,7 +457,7 @@
       S.T1 = readNum('in-T1', 'T1', 0, 150);
       S.T2 = readNum('in-T2', 'T2', 0, 150);
       S.B3 = readNum('in-B3', 'B3', S.t1InB3 ? S.T1 + 10 : 10, 1200);
-      $('lbl-B3').textContent = S.t1InB3 ? `B3 (вкл. T1, чист. ${Math.max(0, S.B3 - S.T1)})` : 'B3 (Внешний клапан)';
+      $('lbl-B3').textContent = S.t1InB3 ? `B3 (вкл. T1, чист. ${Math.max(0, S.B3 - S.T1)})` : 'B3 · Внешний клапан';
 
       if (S.autoB4) {
         S.B = readNum('in-B', 'B', 200, 3000);
@@ -534,7 +560,8 @@
     });
 
     $('preset-select').addEventListener('change', e => {
-      FFS.applySavedPreset(e.target.value);
+      if (FFS.confirmOrderChange()) FFS.applySavedPreset(e.target.value);
+      else FFS.renderPresetSelect();
     });
 
     const modal = $('preset-modal');
@@ -558,7 +585,9 @@
           const previousData = active && active.data;
           const { added, updated, stored } = await FFS.importPresetsFromJSON(String(reader.result || ''));
           FFS.renderPresetSelect();
-          if (active && active.id === FFS.ui.activePresetId && active.data !== previousData) FFS.applySavedPreset(active.id);
+          if (active && active.id === FFS.ui.activePresetId && active.data !== previousData && !FFS.hasOrderChanges()) {
+            FFS.applySavedPreset(active.id);
+          }
           if (!stored) FFS.showToast('Импортирован только в эту сессию. Сохраните JSON.');
           else if (added + updated === 0) {
             FFS.showToast('В файле не найдено подходящих пресетов');
@@ -611,6 +640,7 @@
   FFS.initArtworkEvents();
   bindInputs();
   initSplitter();
+  FFS.initOrders();
   FFS.loadDefaultTemplate();
   FFS.presetsReady.then(FFS.renderPresetSelect);
   FFS.updateFoldUI();

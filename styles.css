@@ -725,4 +725,74 @@ input[aria-invalid="true"] { outline: 2px solid #dc2626; }
   .modal-card { max-width: calc(100vw - 16px); }
   .crop-bar { flex-wrap: wrap; }
   .hdr-select { min-width: 120px; max-width: 50vw; }
+  #btn-order-check { margin-left: 0; }
+  .order-actions { flex-wrap: wrap; }
+  .preset-menu > div { left: auto; right: 0; }
+}
+
+.order-header { display: grid; gap: 3px; min-width: 9rem; max-width: 18rem; }
+.order-header strong { overflow-wrap: anywhere; }
+#order-status { color: #475569; font-size: 11px; }
+#order-status.unsaved { color: var(--warn-fg); }
+.order-toolbar {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap; flex: none;
+  padding: 7px 10px; border-bottom: 1px solid var(--border); background: #f8fafc; z-index: 18;
+}
+.open-order { display: flex; align-items: center; gap: 6px; }
+.open-order label { color: #475569; font-weight: 700; line-height: 1.3; }
+.preset-menu { position: relative; }
+.preset-menu summary { list-style: none; }
+.preset-menu summary::-webkit-details-marker { display: none; }
+.preset-menu summary::after { content: ' ▾'; }
+.preset-menu > div {
+  position: absolute; top: calc(100% + 4px); left: 0; z-index: 30;
+  padding: 6px; display: grid; gap: 4px; width: max-content;
+  background: white; border: 1px solid var(--border); border-radius: 6px;
+  box-shadow: 0 4px 16px #0f172a1a;
+}
+#btn-order-check { margin-left: auto; }
+#btn-order-check.pill-ok { background: var(--ok-bg); color: var(--ok-fg); border-color: #86efac; }
+#btn-order-check.pill-err { background: var(--err-bg); color: var(--err-fg); border-color: #fca5a5; }
+#btn-order-check.pill-warn { background: var(--warn-bg); color: var(--warn-fg); border-color: #fcd34d; }
+.order-note { color: #1e3a8a; background: #eff6ff; border-left: 3px solid #2563eb; padding: 9px; line-height: 1.5; }
+.measurement-help { margin-top: 8px; border-top: 1px solid var(--border-soft); padding-top: 7px; }
+.measurement-help summary { cursor: pointer; font-weight: 650; color: #1d4ed8; }
+.measurement-help[open] summary { margin-bottom: 7px; }
+.measure-caption { margin-top: 8px; font-size: 11px; }
+.measure-diagram { display: grid; grid-template-columns: 42px 1fr; margin-top: 3px; color: #0f172a; text-align: center; }
+.measure-diagram > * { padding: 3px; border: 1px solid var(--border); background: #fff7ed; }
+.measure-diagram > span:first-child { background: #e2e8f0; }
+.measure-diagram.combined b { grid-column: 1 / -1; border-color: #93c5fd; background: #eff6ff; }
+.field-label-row { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
+.field-label-row .auto-chk { display: inline-flex; gap: 3px; white-space: nowrap; }
+.mt-7 { margin-top: 7px; }
+.seam-note { margin: 0 0 7px; line-height: 1.45; color: #475569; }
+#order-check-summary { display: inline-block; white-space: normal; }
+#sym-list { max-height: none; }
+#sym-list:empty { display: none; }
+.check-item {
+  display: grid; gap: 4px; width: 100%; padding: 7px 8px; border: 1px solid var(--border-soft);
+  border-radius: 6px; background: white; text-align: left; color: var(--text); font: inherit;
+}
+button.check-item { cursor: pointer; }
+button.check-item:hover, button.check-item:focus-visible { background: #eff6ff; border-color: #93c5fd; }
+.sym-pending { color: #475569; }
+#print-sheet { display: none; }
+
+@page { size: A4; margin: 10mm; }
+@media print {
+  html, body { display: block; width: auto; height: auto; overflow: visible; color: #111; background: white; user-select: text; }
+  body > :not(#print-sheet) { display: none !important; }
+  #print-sheet { display: block; font: 10pt/1.35 Arial, sans-serif; }
+  #print-sheet h1 { font-size: 17pt; margin-bottom: 1mm; overflow-wrap: anywhere; }
+  #print-sheet h2 { font-size: 11pt; margin: 3mm 0 1mm; break-after: avoid; }
+  #print-sheet p { margin: 1mm 0; }
+  .print-drawing { display: block; width: 100%; height: 88mm; object-fit: contain; break-inside: avoid; }
+  .print-dimensions { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1mm; margin: 2mm 0; break-inside: avoid; }
+  .print-dimensions div { display: flex; align-items: baseline; gap: 2mm; border: 1px solid #ddd; padding: 0.5mm 2mm; }
+  .print-dimensions dt { font-weight: bold; }
+  #print-sheet table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+  #print-sheet tr { break-inside: avoid; }
+  #print-sheet th, #print-sheet td { padding: 0.7mm 1.5mm; border: 1px solid #ddd; text-align: left; overflow-wrap: anywhere; }
+  #print-sheet th { width: 29%; }
 }

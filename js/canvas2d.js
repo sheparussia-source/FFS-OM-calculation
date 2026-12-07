@@ -11,6 +11,7 @@
   let hitZones = [];
   let dragState = null;
   let inlineTarget = null;
+  let activeDimension = '';
 
   FFS.resize2D = function () {
     const wrap = $('wrap-2d');
@@ -29,12 +30,36 @@
     FFS.draw2D();
   };
 
-  FFS.draw2D = function () {
+  FFS.highlightDimension = function (key) {
+    if (activeDimension === key) return;
+    activeDimension = key;
+    FFS.draw2D();
+  };
+
+  FFS.makePrintDrawing = function () {
+    const canvas = document.createElement('canvas');
+    canvas.width = 900;
+    canvas.height = 580;
+    const saved = { ctx2d, zoom2d, pan2dX, pan2dY, hitZones, lastLayout, dragState, activeDimension };
+    try {
+      ctx2d = canvas.getContext('2d');
+      ctx2d.fillStyle = '#ffffff';
+      ctx2d.fillRect(0, 0, canvas.width, canvas.height);
+      zoom2d = 1;
+      pan2dX = pan2dY = 0;
+      dragState = null;
+      activeDimension = '';
+      FFS.draw2D(canvas.width, canvas.height, true);
+    } finally {
+      ({ ctx2d, zoom2d, pan2dX, pan2dY, hitZones, lastLayout, dragState, activeDimension } = saved);
+    }
+    return canvas;
+  };
+
+  FFS.draw2D = function (W = canvas2d?.clientWidth, H = canvas2d?.clientHeight, printing = false) {
     if (!canvas2d || !ctx2d) return;
-    const W = canvas2d.clientWidth;
-    const H = canvas2d.clientHeight;
     if (W < 10 || H < 10) return;
-    ctx2d.clearRect(0, 0, W, H);
+    if (!printing) ctx2d.clearRect(0, 0, W, H);
     hitZones = [];
 
     const S = FFS.state;
@@ -450,6 +475,21 @@
       }
     });
 
+    const highlight = (left, right) => {
+      const r = rectX(left, right);
+      ctx2d.fillStyle = 'rgba(37, 99, 235, 0.15)';
+      ctx2d.fillRect(r.x, oy, r.w, webH);
+      ctx2d.strokeStyle = '#2563eb';
+      ctx2d.lineWidth = 2;
+      ctx2d.strokeRect(r.x, oy, Math.max(1, r.w), webH);
+    };
+    if (activeDimension === 'B' || activeDimension === 'A') highlight(0, S.B);
+    else for (const segment of segs) {
+      if ((segment.dimKey || segment.key) === activeDimension) {
+        highlight(segment.key === 'B3' && S.t1InB3 ? 0 : segment.a, segment.b);
+      }
+    }
+
     // Bottom Segment Dimensions (sorted left-to-right on screen)
     const dimY1 = oy + webH + 22;
     const dimItems = segs.map(sg => {
@@ -472,7 +512,7 @@
       let tier = it.forceTier1 ? 1 : 0;
       if (!it.forceTier1 && it.mx - it.tw / 2 < prevBadgeRight + 4 && prevTier === 0) tier = 1;
       const by = dimY1 + tier * 22;
-      drawDimH(it.x1, it.x2, dimY1, by, it.lbl, '#475569', it.key, it.val);
+      drawDimH(it.x1, it.x2, dimY1, by, it.lbl, it.key === activeDimension ? '#1d4ed8' : '#475569', it.key, it.val);
       if (tier === 0) prevBadgeRight = it.mx + it.tw / 2;
       prevTier = tier;
     });
@@ -481,11 +521,11 @@
     const dimY2 = oy + webH + 70;
     const bEdge1 = x2p(0);
     const bEdge2 = x2p(S.B);
-    drawDimH(Math.min(bEdge1, bEdge2), Math.max(bEdge1, bEdge2), dimY2, dimY2, `B = ${FFS.formatNum(S.B)} мм${S.mirror2d ? ' (T1 справа)' : ''}`, '#2563eb', 'B', FFS.formatNum(S.B));
+    drawDimH(Math.min(bEdge1, bEdge2), Math.max(bEdge1, bEdge2), dimY2, dimY2, `B = ${FFS.formatNum(S.B)} мм${S.mirror2d ? ' (T1 справа)' : ''}`, activeDimension === 'B' ? '#1d4ed8' : '#2563eb', 'B', FFS.formatNum(S.B));
 
     // Right Height A Dimension Line (offset past max(webW, sumB) so manual B < sumB never collides)
     const rightMostPx = Math.max(ox + webW, x2p(0), x2p(g.sumB));
-    drawDimV(oy, oy + webH, rightMostPx + 26, `A = ${FFS.formatNum(S.A)} мм`, '#2563eb', 'A', FFS.formatNum(S.A));
+    drawDimV(oy, oy + webH, rightMostPx + 26, `A = ${FFS.formatNum(S.A)} мм`, activeDimension === 'A' ? '#1d4ed8' : '#2563eb', 'A', FFS.formatNum(S.A));
   };
 
   function drawCutMatrix2D(cx, cy, scale, pat, color, label) {
