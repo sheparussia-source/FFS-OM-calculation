@@ -6,11 +6,12 @@
 <meta name="description" content="Интерактивный 2D CAD-конструктор и 3D-симулятор формирования FFS-мешка с боковыми фальцами (ТК / РЛ / POLYTEX)." />
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%232563eb'/%3E%3Ctext x='32' y='41' text-anchor='middle' font-family='Arial,sans-serif' font-weight='800' font-size='24' fill='white'%3EFFS%3C/text%3E%3C/svg%3E" />
 <title>CAD-конструктор и 3D-симулятор FFS-мешка (ТК / РЛ)</title>
-<link rel="stylesheet" href="styles.css" />
+<link rel="stylesheet" href="styles.css?v=9" />
 </head>
 <body>
 
 <header>
+  <div class="hdr-main">
   <div class="brand">
     <div class="brand-badge">FFS</div>
     <div>
@@ -41,26 +42,26 @@
     <div class="pill pill-ok" id="badge-back">Тыл: OK</div>
     <div class="pill pill-info" id="badge-tooling">POLYTEX</div>
   </div>
-</header>
-
-<nav class="order-toolbar" aria-label="Действия с заказом">
-  <button class="btn" id="btn-new-order">Новый расчёт</button>
-  <div class="open-order">
-    <label for="preset-select">Открыть заказ</label>
-    <select id="preset-select" class="hdr-select"></select>
   </div>
-  <button class="btn btn-soft" id="btn-example">Открыть пример</button>
-  <details class="preset-menu">
-    <summary class="btn">Пресеты JSON</summary>
-    <div>
-      <button class="btn" onclick="FFS.exportPresetsJSON()">Скачать пресеты JSON</button>
-      <button class="btn" onclick="FFS.triggerImportPresets()">Загрузить пресеты JSON</button>
-      <button class="btn" id="btn-del-preset" onclick="FFS.deleteSelectedPreset()" disabled>Удалить сохранённый заказ</button>
+  <nav class="order-toolbar" aria-label="Действия с заказом">
+    <button class="btn" id="btn-new-order">Новый расчёт</button>
+    <div class="open-order">
+      <label for="preset-select">Открыть заказ</label>
+      <select id="preset-select" class="hdr-select"></select>
     </div>
-  </details>
-  <input type="file" id="in-import-presets" accept=".json,application/json" class="hidden-file" />
-  <button class="btn btn-soft" id="btn-order-check">Проверка заказа</button>
-</nav>
+    <button class="btn btn-soft" id="btn-example">Открыть пример</button>
+    <details class="preset-menu">
+      <summary class="btn">Пресеты JSON</summary>
+      <div>
+        <button class="btn" onclick="FFS.exportPresetsJSON()">Скачать пресеты JSON</button>
+        <button class="btn" onclick="FFS.triggerImportPresets()">Загрузить пресеты JSON</button>
+        <button class="btn" id="btn-del-preset" onclick="FFS.deleteSelectedPreset()" disabled>Удалить сохранённый заказ</button>
+      </div>
+    </details>
+    <input type="file" id="in-import-presets" accept=".json,application/json" class="hidden-file" />
+    <button class="btn btn-soft" id="btn-order-check">Проверка заказа</button>
+  </nav>
+</header>
 
 <div class="main">
   <!-- LEFT SIDEBAR -->
