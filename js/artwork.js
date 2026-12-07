@@ -34,6 +34,14 @@
     };
   };
 
+  FFS.artworkProportionDeviation = function (S) {
+    const st = S || FFS.state;
+    const src = FFS.getArtworkSourceRect(st);
+    const imgRatio = src.sw / Math.max(1, src.sh);
+    const bagRatio = st.B / Math.max(1, st.A);
+    return Math.abs(imgRatio - bagRatio) / bagRatio * 100;
+  };
+
   // Shared pixel-accurate artwork renderer for both 2D blueprint and 3D bag texture
   FFS.drawArtworkOnCtx = function (ctx, x, y, w, h, flipX, rot180, opacity, S) {
     if (!FFS.hasArtwork() || opacity <= 0.001) return;
@@ -71,7 +79,7 @@
         const src = FFS.getArtworkSourceRect(FFS.state);
         const imgRatio = src.sw / Math.max(1, src.sh);
         const bagRatio = FFS.state.B / Math.max(1, FFS.state.A);
-        const diffPct = Math.abs(imgRatio - bagRatio) / bagRatio * 100;
+        const diffPct = FFS.artworkProportionDeviation(FFS.state);
         const status = diffPct <= 3.5
           ? `<span style="color:#166534;font-weight:700;">✓ Совпадает (Δ ${diffPct.toFixed(1)}%)</span>`
           : `<span style="color:#92400e;font-weight:700;">Отклонение ${diffPct.toFixed(1)}% — проверьте обрезку</span>`;
