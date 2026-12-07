@@ -106,13 +106,13 @@
     };
 
     const segs = [
-      { key: 'T1', label: 'T1', a: 0, b: g.s1L, fill: '#f1f5f9' },
-      { key: 'B3', label: 'B3 (Внеш.кл.)', a: g.s1L, b: g.s2, fill: '#fff7ed' },
-      { key: 'B2L', dimKey: 'B2', label: 'B2 (Фальц)', a: g.s2, b: g.s4, fill: '#ecfdf5', gusset: true },
-      { key: 'B1', label: 'ЛИЦО (B1)', a: g.s4, b: g.s5, fill: '#ffffff', face: true },
-      { key: 'B2R', dimKey: 'B2', label: 'B2 (Фальц)', a: g.s5, b: g.s7, fill: '#ecfdf5', gusset: true },
-      { key: 'B4', label: 'B4 (Внутр.кл.)', a: g.s7, b: g.s8, fill: '#faf5ff' },
-      { key: 'T2', label: 'T2', a: g.s8, b: g.sumB, fill: '#f1f5f9' }
+      { key: 'T1', label: 'T1 кромка', a: 0, b: g.s1L, fill: '#f1f5f9' },
+      { key: 'B3', label: 'B3 внешний', a: g.s1L, b: g.s2, fill: '#fff7ed' },
+      { key: 'B2L', dimKey: 'B2', label: 'B2 фальц', a: g.s2, b: g.s4, fill: '#ecfdf5', gusset: true },
+      { key: 'B1', label: 'Лицо B1', a: g.s4, b: g.s5, fill: '#ffffff', face: true },
+      { key: 'B2R', dimKey: 'B2', label: 'B2 фальц', a: g.s5, b: g.s7, fill: '#ecfdf5', gusset: true },
+      { key: 'B4', label: 'B4 внутренний', a: g.s7, b: g.s8, fill: '#faf5ff' },
+      { key: 'T2', label: 'T2 кромка', a: g.s8, b: g.sumB, fill: '#f1f5f9' }
     ];
 
     const film = rectX(0, filmB);
@@ -159,7 +159,7 @@
         ctx2d.fillText('ЛИЦО', 0, -8);
         ctx2d.fillStyle = '#64748b';
         ctx2d.font = '600 10px sans-serif';
-        ctx2d.fillText(`B1 = ${S.B1} мм • Схема ${S.scheme}`, 0, 14);
+        ctx2d.fillText(`B1 = ${S.B1} мм, ${S.scheme === 'A2' ? 'A2, печать перевёрнута' : 'A1, печать прямо'}`, 0, 14);
         ctx2d.restore();
       }
     });
@@ -445,7 +445,7 @@
       ctx2d.fillStyle = '#dc2626';
       ctx2d.font = '700 9.5px monospace';
       ctx2d.textAlign = 'center';
-      ctx2d.fillText("S1'", sx0, oy - 12);
+      ctx2d.fillText('стык S1', sx0, oy - 12);
       ctx2d.restore();
     }
 
@@ -736,55 +736,55 @@
       FFS.ui.symNote = '';
 
       if (h.type === 'bound') {
-        if (h.key === 'T1') { S.T1 = clamp(o.T1 + dxMm, 0, S.t1InB3 ? Math.min(150, S.B3 - 10) : 150); tipText = `T1 = ${S.T1} мм`; }
-        else if (h.key === 'B3') { S.B3 = clamp(o.B3 + dxMm, S.t1InB3 ? S.T1 + 10 : 10, 1200); tipText = `B3 = ${S.B3} мм`; }
-        else if (h.key === 'B2L') { S.B2 = clamp(o.B2 + dxMm, 10, 600); tipText = `B2 = ${S.B2} мм`; }
-        else if (h.key === 'B2R') { S.B2 = clamp(o.B2 + Math.round(rawDx / 2), 10, 600); tipText = `B2 = ${S.B2} мм`; }
-        else if (h.key === 'B1') { S.B1 = clamp(o.B1 + dxMm, 80, 1500); tipText = `B1 = ${S.B1} мм`; }
+        if (h.key === 'T1') { S.T1 = clamp(o.T1 + dxMm, 0, S.t1InB3 ? Math.min(150, S.B3 - 10) : 150); tipText = `Кромка T1 = ${S.T1} мм`; }
+        else if (h.key === 'B3') { S.B3 = clamp(o.B3 + dxMm, S.t1InB3 ? S.T1 + 10 : 10, 1200); tipText = `Внешний клапан B3 = ${S.B3} мм`; }
+        else if (h.key === 'B2L') { S.B2 = clamp(o.B2 + dxMm, 10, 600); tipText = `Фальц B2 = ${S.B2} мм`; }
+        else if (h.key === 'B2R') { S.B2 = clamp(o.B2 + Math.round(rawDx / 2), 10, 600); tipText = `Фальц B2 = ${S.B2} мм`; }
+        else if (h.key === 'B1') { S.B1 = clamp(o.B1 + dxMm, 80, 1500); tipText = `Лицо B1 = ${S.B1} мм`; }
         else if (h.key === 'B4') {
           if (S.autoB4) {
             S.T2 = clamp(o.T2 - dxMm, 0, 150);
             FFS.recalcBalance(S);
-            tipText = `B4 = ${S.B4} мм (T2 = ${S.T2})`;
+            tipText = `Внутренний клапан B4 = ${S.B4} мм, кромка T2 = ${S.T2} мм`;
           } else {
             S.B4 = clamp(o.B4 + dxMm, 0, 1200);
-            tipText = `B4 = ${S.B4} мм`;
+            tipText = `Внутренний клапан B4 = ${S.B4} мм`;
           }
         } else if (h.key === 'T2') {
           if (S.autoB4) {
             S.B = clamp(o.B + dxMm, 200, 3000);
             FFS.recalcBalance(S);
-            tipText = `B = ${S.B} мм (B4 = ${S.B4})`;
+            tipText = `Ширина B = ${S.B} мм, внутренний клапан B4 = ${S.B4} мм`;
           } else {
             S.T2 = clamp(o.T2 + dxMm, 0, 150);
-            tipText = `T2 = ${S.T2} мм`;
+            tipText = `Кромка T2 = ${S.T2} мм`;
           }
         }
         FFS.recalcBalance(S);
       } else if (h.type === 'E') {
         S.E[h.idx] = clamp(o.E[h.idx] + dxMm, 0, S.B);
-        tipText = `E${h.idx + 1} = ${S.E[h.idx]} мм`;
+        tipText = `Тиснение E${h.idx + 1} = ${S.E[h.idx]} мм`;
       } else if (h.type === 'P') {
         S.P[h.idx] = clamp(o.P[h.idx] + dxMm, 0, S.B);
-        tipText = `P${h.idx + 1} = ${S.P[h.idx]} мм`;
+        tipText = `Перфорация P${h.idx + 1} = ${S.P[h.idx]} мм`;
       } else if (h.type === 'seam') {
         const k = h.key + 'off';
         const base = h.key === 'S3' && o.S3off === 0 ? FFS.getGeom(o).seamS3 - FFS.getGeom(o).seamS1 : o[k];
         S[k] = dxMm === 0 ? o[k] : base + dxMm;
-        tipText = `${h.key} сдвиг = ${S[k]} мм`;
+        tipText = `Сдвиг шва ${h.key}: ${S[k]} мм`;
       } else if (h.type === 'pm') {
         S.pmX = clamp(o.pmX + dxMm, 0, Math.max(0, S.B - S.pmW));
         S.pmY = clamp(o.pmY + dyMm, 0, Math.max(0, S.A - S.pmH));
-        tipText = `Фотометка X:${S.pmX} Y:${S.pmY}`;
+        tipText = `Фотометка, от кромки ${S.pmX} мм, от верха ${S.pmY} мм`;
       } else if (h.type === 'cutExt') {
         S.C1 = clamp(o.C1 + dxMm, 0, S.B); S.D1 = clamp(o.D1 + dyMm, 0, S.A);
-        tipText = `C1:${S.C1} D1:${S.D1}`;
+        tipText = `Внешний разрез, по ширине ${S.C1} мм, по длине ${S.D1} мм`;
       } else if (h.type === 'cutInt') {
         S.C2 = clamp(o.C2 + dxMm, 0, S.B); S.D2 = clamp(o.D2 + dyMm, 0, S.A);
-        tipText = `C2:${S.C2} D2:${S.D2}`;
+        tipText = `Внутренний разрез, по ширине ${S.C2} мм, по длине ${S.D2} мм`;
       } else if (h.type === 'fg') {
         S.F = clamp(o.F + dxMm, 0, S.B); S.G = clamp(o.G + dyMm, 0, S.A);
-        tipText = `F:${S.F} G:${S.G}`;
+        tipText = `Тиснение в клапане, от края ${S.F} мм, от верха ${S.G} мм`;
       }
 
       const tip = $('drag-tip');

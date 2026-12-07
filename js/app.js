@@ -86,7 +86,7 @@
     FFS.rememberOrder();
     FFS.reset2DView();
     FFS.updateAll(true);
-    FFS.showToast(`Загружен пресет «${preset.name}»`);
+    FFS.showToast(`Загружен заказ ${preset.name}`);
   };
 
   let saveCopy = false;
@@ -104,7 +104,7 @@
 
   function updateSaveModalHint() {
     const error = saveNameError();
-    $('preset-save-hint').textContent = error || 'Заказ и его ОМ сохраняются в этом браузере.';
+    $('preset-save-hint').textContent = error || 'Заказ и макет сохраняются в этом браузере.';
     $('preset-save-hint').classList.toggle('overwrite', Boolean(error));
     $('btn-confirm-save').disabled = Boolean(error) || saving;
   }
@@ -144,8 +144,8 @@
       FFS.rememberOrder({ sessionOnly: !res.stored });
       FFS.renderPresetSelect();
       FFS.closeSavePresetModal();
-      FFS.showToast(res.stored ? `Заказ «${res.preset.name}» сохранён`
-        : 'Заказ сохранён только в этой сессии. Скачайте пресеты JSON.');
+      FFS.showToast(res.stored ? `Заказ ${res.preset.name} сохранён`
+        : 'Заказ сохранён только в этой сессии. Скачайте файл заказов.');
     } finally {
       saving = false;
       updateSaveModalHint();
@@ -156,18 +156,18 @@
     if (!FFS.ui.activePresetId) return;
     const cur = FFS.getPresetById(FFS.ui.activePresetId);
     if (!cur) return;
-    if (!root.confirm(`Удалить пресет «${cur.name}»?`)) return;
-    if (!await FFS.deletePresetById(cur.id)) { FFS.showToast('Не удалось удалить пресет'); return; }
+    if (!root.confirm(`Удалить заказ ${cur.name}?`)) return;
+    if (!await FFS.deletePresetById(cur.id)) { FFS.showToast('Не удалось удалить заказ'); return; }
     FFS.ui.activePresetId = '';
     FFS.rememberOrder();
     FFS.renderPresetSelect();
-    FFS.showToast(`Пресет «${cur.name}» удалён`);
+    FFS.showToast(`Заказ ${cur.name} удалён`);
   };
 
   FFS.exportPresetsJSON = async function () {
     await FFS.presetsReady;
     if (!FFS.savedPresets.length) {
-      FFS.showToast('Нет сохранённых пресетов для экспорта');
+      FFS.showToast('Нет сохранённых заказов для скачивания');
       return;
     }
     const json = FFS.serializePresetsJSON();
@@ -180,7 +180,7 @@
     a.click();
     a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 500);
-    FFS.showToast(`Экспортировано пресетов: ${FFS.savedPresets.length}`);
+    FFS.showToast(`Скачано заказов: ${FFS.savedPresets.length}`);
   };
 
   FFS.triggerImportPresets = function () {
@@ -208,7 +208,7 @@
     $('in-T1').value = FFS.formatNum(S.T1);
     $('in-T2').value = FFS.formatNum(S.T2);
     $('in-t1InB3').checked = S.t1InB3;
-    $('lbl-B3').textContent = S.t1InB3 ? `B3 (вкл. T1, чист. ${Math.max(0, S.B3 - S.T1)})` : 'B3 · Внешний клапан';
+    $('lbl-B3').textContent = S.t1InB3 ? `B3 · внешний клапан, кромка T1 внутри, без кромки ${Math.max(0, S.B3 - S.T1)} мм` : 'B3 · Внешний клапан';
 
     $('in-symMode').value = S.symMode;
     $('in-symMargin').value = FFS.formatNum(S.symMargin);
@@ -319,40 +319,42 @@
     const rows = [];
 
     const bb = $('badge-balance');
+    bb.title = 'Сумма участков полотна и ширина B';
     if (Math.abs(diff) < 0.5) {
       bb.className = 'pill pill-ok';
-      bb.textContent = `✓ B: ${FFS.formatNum(S.B)} мм`;
+      bb.textContent = `✓ B сходится: ${FFS.formatNum(S.B)} мм`;
     } else {
       bb.className = 'pill pill-err';
-      bb.textContent = `⚠ Невязка B: ${diff > 0 ? '+' : ''}${diff} мм`;
+      bb.textContent = `⚠ B не сходится: ${diff > 0 ? '+' : ''}${diff} мм`;
       rows.push({
         label: 'Ширина полотна B', status: 'err', field: 'B',
-        text: `Сумма участков ${FFS.formatNum(g.sumB)} мм, ширина полотна ${FFS.formatNum(S.B)} мм. Проверьте B или включите авторасчёт.`
+        text: `Сумма участков ${FFS.formatNum(g.sumB)} мм, ширина полотна ${FFS.formatNum(S.B)} мм. Проверьте B или включите Авто.`
       });
     }
 
     const bBack = $('badge-back');
+    bBack.title = 'Закрытие тыла клапанами и вход фальцев в лицо';
     const warn3d = $('warn-3d');
     const errs3d = [];
 
     if (S.B4 < 0) {
-      errs3d.push(`Не хватает ширины полотна B: расчётный B4 = ${FFS.formatNum(S.B4)} мм!`);
+      errs3d.push(`Не хватает ширины полотна. Внутренний клапан B4 получается ${FFS.formatNum(S.B4)} мм.`);
       rows.push({ label: 'Внутренний клапан B4', status: 'err', field: 'B', text: `Не хватает ${FFS.formatNum(-S.B4)} мм полотна. Проверьте B и ширину участков.` });
     }
     if (S.B2 >= S.B1) {
-      errs3d.push(`Фальц B2 (${S.B2}) ≥ B1 (${S.B1}): самопересечение фальцев!`);
+      errs3d.push(`Фальц B2 ${FFS.formatNum(S.B2)} мм не входит в лицо B1 ${FFS.formatNum(S.B1)} мм.`);
       rows.push({ label: 'Глубина фальца B2', status: 'err', field: 'B2', text: 'Фальц не помещается по ширине лица. Уменьшите B2 или проверьте B1.' });
     }
     if (g.backOverlap < -0.5) {
-      errs3d.push(`Тыл не смыкается: разрыв ${Math.abs(Math.round(g.backOverlap))} мм (B3+B4 < B1)!`);
-      rows.push({ label: 'Тыл пакета', status: 'err', field: 'B3', text: `Между клапанами зазор ${FFS.formatNum(-g.backOverlap)} мм. Проверьте B3 и B4.` });
+      errs3d.push(`Тыл не закрывается. Между клапанами зазор ${FFS.formatNum(-g.backOverlap)} мм.`);
+      rows.push({ label: 'Тыл пакета', status: 'err', field: 'B3', text: `Между клапанами зазор ${FFS.formatNum(-g.backOverlap)} мм. Проверьте внешний клапан B3 и внутренний клапан B4.` });
     }
     if (g.b3Net > S.B1) {
-      errs3d.push(`Внешний клапан B3 (${g.b3Net}) шире рукава B1 (${S.B1})!`);
+      errs3d.push(`Внешний клапан B3 ${FFS.formatNum(g.b3Net)} мм шире лица B1 ${FFS.formatNum(S.B1)} мм.`);
       rows.push({ label: 'Внешний клапан B3', status: 'err', field: 'B3', text: 'Клапан шире лица B1. Проверьте его ширину.' });
     }
     if (S.B4 > S.B1) {
-      errs3d.push(`Внутренний клапан B4 (${S.B4}) шире рукава B1 (${S.B1})!`);
+      errs3d.push(`Внутренний клапан B4 ${FFS.formatNum(S.B4)} мм шире лица B1 ${FFS.formatNum(S.B1)} мм.`);
       rows.push({ label: 'Внутренний клапан B4', status: 'err', field: 'B4', text: 'Клапан шире лица B1. Проверьте его ширину.' });
     }
 
@@ -364,16 +366,16 @@
     }
     if (errs3d.length) {
       bBack.className = 'pill pill-err';
-      bBack.textContent = S.B4 < 0 ? `⚠ B4 = ${FFS.formatNum(S.B4)} мм!` : (S.B2 >= S.B1 ? '⚠ B2 ≥ B1!' : (g.backOverlap < 0 ? `⚠ Разрыв тыла ${Math.abs(Math.round(g.backOverlap))} мм` : (g.seamErrors.length ? '⚠ Шов за полотном' : '⚠ Клапан > B1!')));
+      bBack.textContent = S.B4 < 0 ? `⚠ Клапан B4: ${FFS.formatNum(S.B4)} мм` : (S.B2 >= S.B1 ? '⚠ Фальц шире лица' : (g.backOverlap < 0 ? `⚠ Разрыв тыла ${Math.abs(Math.round(g.backOverlap))} мм` : (g.seamErrors.length ? '⚠ Шов за полотном' : '⚠ Клапан шире лица')));
       warn3d.innerHTML = errs3d.join('<br>');
       warn3d.style.display = 'block';
     } else if (g.channel || g.backOverlap > 0.5) {
       bBack.className = 'pill pill-info';
-      bBack.textContent = g.channel ? `Канал S1–S3: ${FFS.formatNum(g.channel.width)} мм` : `Нахлёст: ${FFS.formatNum(g.backOverlap)} мм`;
+      bBack.textContent = g.channel ? `Зазор S1-S3: ${FFS.formatNum(g.channel.width)} мм` : `Нахлёст клапанов: ${FFS.formatNum(g.backOverlap)} мм`;
       warn3d.style.display = 'none';
     } else {
       bBack.className = 'pill pill-ok';
-      bBack.textContent = '✓ Тыл и фальцы OK';
+      bBack.textContent = '✓ Тыл и фальцы сходятся';
       warn3d.style.display = 'none';
     }
 
@@ -381,18 +383,31 @@
     const bt = $('badge-tooling');
     bt.className = 'pill ' + tl.cls;
     bt.textContent = tl.text;
-    if (tl.cls === 'pill-warn') rows.push({ label: 'Оснастка POLYTEX', status: 'warn', text: tl.detail, field: 'B2' });
+    bt.dataset.hint = tl.hint;
+    const toolingHint = $('tooling-hint');
+    if (toolingHint && !toolingHint.hidden) toolingHint.textContent = tl.hint;
+    if (tl.cls === 'pill-warn') rows.push({ label: 'Оснастка Polytex', status: 'warn', text: tl.detail, field: 'B2' });
 
-    $('geo-summary').innerHTML =
-      `Σ сегментов: <b>${FFS.formatNum(g.sumB)} мм</b> (B = ${FFS.formatNum(S.B)} мм)<br>` +
-      `Ось лица B1: <b>${g.xCenter.toFixed(1)} мм</b> • B1: <b>[${g.s4}..${g.s5}]</b><br>` +
-      `Клапаны: внеш. <b>${FFS.formatNum(g.b3Net)}</b>` + (S.t1InB3 ? ' (T1 в B3)' : '') + ` • внутр. B4: <b>${FFS.formatNum(S.B4)} мм</b>` + (S.autoB4 ? ' (авто)' : '') + '<br>' +
-      `Шов S1: <b>${FFS.formatNum(g.seamS1)} мм</b>` +
-      (S.S2 ? ` • S2: <b>${FFS.formatNum(g.seamS2)} мм</b>` : '') +
-      (S.S3 ? ` • S3: <b>${FFS.formatNum(g.seamS3)} мм</b>` : '') +
-      (g.channel ? ` • Канал S1–S3: <b>${FFS.formatNum(g.channel.width)} мм</b>` : '') + '<br>' +
-      (S.transOn ? `Раб. высота A<sub>эфф</sub>: <b>${FFS.getTransverseGeom(S).effA} мм</b> (швы ${S.topSeal}/${S.botSeal}, м/з ±${S.deadZone})<br>` : '') +
-      `Оснастка: <b>${tl.detail}</b>`;
+    const valveLine = `Внешний клапан: <b>${FFS.formatNum(g.b3Net)} мм</b>` +
+      (S.t1InB3 ? ' (кромка T1 входит в B3)' : '') +
+      `. Внутренний клапан B4: <b>${FFS.formatNum(S.B4)} мм</b>` +
+      (S.autoB4 ? ' (считается сам)' : '');
+    const seamLine = [`Продольный шов S1: <b>${FFS.formatNum(g.seamS1)} мм</b>`];
+    if (S.S2) seamLine.push(`Продольный шов S2: <b>${FFS.formatNum(g.seamS2)} мм</b>`);
+    if (S.S3) seamLine.push(`Продольный шов S3: <b>${FFS.formatNum(g.seamS3)} мм</b>`);
+    if (g.channel) seamLine.push(`Зазор швов S1-S3: <b>${FFS.formatNum(g.channel.width)} мм</b>`);
+    const summaryLines = [
+      `Сумма участков полотна: <b>${FFS.formatNum(g.sumB)} мм</b> (ширина B = ${FFS.formatNum(S.B)} мм)`,
+      `Ось лица B1: <b>${g.xCenter.toFixed(1)} мм</b>. Лицо на полотне от <b>${FFS.formatNum(g.s4)}</b> до <b>${FFS.formatNum(g.s5)} мм</b>`,
+      valveLine,
+      seamLine.join('. ')
+    ];
+    if (S.transOn) {
+      const tr = FFS.getTransverseGeom(S);
+      summaryLines.push(`Чистая высота шага A: <b>${FFS.formatNum(tr.effA)} мм</b> (поперечные швы ${FFS.formatNum(S.topSeal)} и ${FFS.formatNum(S.botSeal)} мм, мёртвая зона ±${FFS.formatNum(S.deadZone)} мм)`);
+    }
+    summaryLines.push(`Пределы оснастки: <b>${tl.detail}</b>`);
+    $('geo-summary').innerHTML = summaryLines.join('<br>');
 
     const operations = FFS.analyzeEmbossingAndPerf(S).filter(row => row.label !== 'Продольный шов');
     const artwork = typeof FFS.analyzeSeamArtwork === 'function' ? FFS.analyzeSeamArtwork(S) : [];
@@ -457,7 +472,7 @@
       S.T1 = readNum('in-T1', 'T1', 0, 150);
       S.T2 = readNum('in-T2', 'T2', 0, 150);
       S.B3 = readNum('in-B3', 'B3', S.t1InB3 ? S.T1 + 10 : 10, 1200);
-      $('lbl-B3').textContent = S.t1InB3 ? `B3 (вкл. T1, чист. ${Math.max(0, S.B3 - S.T1)})` : 'B3 · Внешний клапан';
+      $('lbl-B3').textContent = S.t1InB3 ? `B3 · внешний клапан, кромка T1 внутри, без кромки ${Math.max(0, S.B3 - S.T1)} мм` : 'B3 · Внешний клапан';
 
       if (S.autoB4) {
         S.B = readNum('in-B', 'B', 200, 3000);
@@ -588,14 +603,14 @@
           if (active && active.id === FFS.ui.activePresetId && active.data !== previousData && !FFS.hasOrderChanges()) {
             FFS.applySavedPreset(active.id);
           }
-          if (!stored) FFS.showToast('Импортирован только в эту сессию. Сохраните JSON.');
+          if (!stored) FFS.showToast('Заказы загружены только в эту сессию. Сохраните файл.');
           else if (added + updated === 0) {
-            FFS.showToast('В файле не найдено подходящих пресетов');
+            FFS.showToast('В файле нет заказов');
           } else {
-            FFS.showToast(`Импорт: добавлено ${added}, обновлено ${updated}`);
+            FFS.showToast(`Заказы из файла: добавлено ${added}, обновлено ${updated}`);
           }
         } catch (err) {
-          FFS.showToast('Ошибка чтения JSON-файла пресетов');
+          FFS.showToast('Не удалось прочитать файл заказов');
         }
       };
       reader.readAsText(file, 'utf-8');
@@ -641,6 +656,26 @@
   bindInputs();
   initSplitter();
   FFS.initOrders();
+  const toolingBadge = $('badge-tooling');
+  const showToolingHint = () => {
+    const hint = $('tooling-hint');
+    if (!hint) return;
+    hint.textContent = toolingBadge.dataset.hint || '';
+    hint.hidden = false;
+    const rect = toolingBadge.getBoundingClientRect();
+    const width = Math.min(280, window.innerWidth - 16);
+    hint.style.width = width + 'px';
+    hint.style.left = Math.max(8, Math.min(rect.left, window.innerWidth - width - 8)) + 'px';
+    hint.style.top = (rect.bottom + 6) + 'px';
+  };
+  const hideToolingHint = () => {
+    const hint = $('tooling-hint');
+    if (hint) hint.hidden = true;
+  };
+  toolingBadge.addEventListener('mouseenter', showToolingHint);
+  toolingBadge.addEventListener('focus', showToolingHint);
+  toolingBadge.addEventListener('mouseleave', hideToolingHint);
+  toolingBadge.addEventListener('blur', hideToolingHint);
   FFS.loadDefaultTemplate();
   FFS.presetsReady.then(FFS.renderPresetSelect);
   FFS.updateFoldUI();

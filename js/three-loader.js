@@ -24,9 +24,9 @@
         const mount = FFS.$('three-mount');
         if (mount) {
           mount.innerHTML =
-            '<div class="three-status">3D-движок <b>Three.js</b> недоступен без сети.<br>' +
-            '2D-чертёж и все расчёты работают полностью автономно.<br><br>' +
-            'Для 100% офлайн-3D скачайте <code>three.min.js</code> (r128) и положите в папку <code>lib/</code> (см. <code>lib/README.txt</code>).</div>';
+            '<div class="three-status">Объёмная модель не загрузилась без сети.<br>' +
+            'Чертёж и расчёты работают.<br><br>' +
+            'Чтобы рукав открывался без сети, положите файл three.min.js в папку lib.</div>';
         }
         return;
       }

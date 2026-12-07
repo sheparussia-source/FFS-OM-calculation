@@ -5,9 +5,19 @@
   const $ = FFS.$;
   const number = FFS.formatNum;
   const dimensions = ['A', 'B', 'B1', 'B2', 'B3', 'B4', 'T1', 'T2'];
-  const exampleName = 'Учебный заказ · FFS 880 × 700';
-  // 35 мм — текущий шаг форсунок станка. Только текст справки.
-  const nozzlePitchNote = 'Шаг форсунок станка 35 мм. Положение S2 и S3 задаётся сдвигом. Сдвиг S3 0 мм ставит шов на край B4.';
+  const dimensionNames = {
+    A: 'A, длина пакета',
+    B: 'B, ширина полотна',
+    B1: 'B1, ширина лица',
+    B2: 'B2, фальц',
+    B3: 'B3, внешний клапан',
+    B4: 'B4, внутренний клапан',
+    T1: 'T1, наружная кромка',
+    T2: 'T2, внутренняя кромка'
+  };
+  const exampleName = 'Учебный пример, 880 на 700';
+  // 35 мм — текущий шаг форсунок станка. Только текст справки, не формула положения шва.
+  const nozzlePitchNote = 'Шаг форсунок станка 35 мм, только справка. Положение швов S2 и S3 задаётся сдвигом. Сдвиг S3 0 мм ставит шов на край внутреннего клапана B4.';
   let savedState, savedArtwork, orderExample = false, storedOnlyInSession = false;
   let currentChecks = [];
 
@@ -60,10 +70,10 @@
     if (row.label.includes('C2/D2')) return 'C2';
     if (row.label.includes('F/G')) return 'F';
     if (row.label.startsWith('Фотометка')) return row.label.includes('по Y') ? 'pmY' : 'pmX';
-    if (row.label === 'Автоподбор' || row.label.startsWith('Лицо=Тыл')) return 'symMargin';
+    if (row.label === 'Подбор полос' || row.label.startsWith('Лицо и тыл')) return 'symMargin';
     if (row.label.startsWith('Поперечные')) return 'topSeal';
     if (row.label.startsWith('Мёртвые')) return 'deadZone';
-    if (row.label.includes('рисунка') || row.label === 'Пропорции ОМ') return 'om-file';
+    if (row.label.includes('рисунка') || row.label === 'Пропорции макета') return 'om-file';
     return '';
   }
 
@@ -83,7 +93,7 @@
   }
 
   function severity(row) {
-    return { err: 'Ошибка', warn: 'Предупреждение', pending: 'Не проверено', ok: 'OK', muted: 'Справка' }[row.status];
+    return { err: 'Ошибка', warn: 'Предупреждение', pending: 'Не проверено', ok: 'В порядке', muted: 'Справка' }[row.status];
   }
 
   function checkStatus(rows) {
@@ -91,7 +101,7 @@
     const warnings = rows.filter(r => r.status === 'warn').length;
     if (errors) return { text: 'Есть ошибки', count: errors, tone: 'err' };
     if (warnings) return { text: 'Есть предупреждения', count: warnings, tone: 'warn' };
-    return { text: 'Геометрия сходится', count: 0, tone: 'ok' };
+    return { text: 'Размеры сходятся', count: 0, tone: 'ok' };
   }
 
   function element(tag, text, className) {
@@ -105,16 +115,16 @@
     const state = FFS.state;
     currentChecks = [...rows];
     if (state.S1 && !FFS.hasArtwork()) currentChecks.push({
-      label: 'Стык рисунка на S1', status: 'pending', field: 'om-file', text: 'Загрузите ОМ, чтобы проверить стык'
+      label: 'Стык рисунка на шве S1', status: 'pending', field: 'om-file', text: 'Загрузите макет, чтобы проверить стык рисунка'
     });
     if (FFS.hasArtwork()) {
       const deviation = FFS.artworkProportionDeviation(state);
       if (deviation > 3.5) currentChecks.push({
-        label: 'Пропорции ОМ', status: 'warn', text: `Отклонение от B/A на ${deviation.toFixed(1)}%. Проверьте рамку обрезки.`, field: 'omCropL'
+        label: 'Пропорции макета', status: 'warn', text: `Макет отличается от ширины B и длины A на ${deviation.toFixed(1)}%. Проверьте рамку обрезки.`, field: 'omCropL'
       });
     }
     for (const [enabled, strips, label, field] of [
-      [state.embOn, state.E, 'Тиснение E1–E5', 'E1'], [state.perfOn, state.P, 'Перфорация P1–P4', 'P1']
+      [state.embOn, state.E, 'Тиснение E1-E5', 'E1'], [state.perfOn, state.P, 'Перфорация P1-P4', 'P1']
     ]) {
       if (enabled && strips.every(value => value === null)) currentChecks.push({ label, status: 'warn', text: 'Обработка включена. Задайте координаты.', field });
     }
@@ -199,15 +209,16 @@
     const sizeList = element('dl', '', 'print-dimensions');
     for (const key of dimensions) {
       const pair = element('div');
-      pair.append(element('dt', key), element('dd', mm(s[key])));
+      pair.append(element('dt', dimensionNames[key]), element('dd', mm(s[key])));
       sizeList.append(pair);
     }
-    const coords = element('p', `Координаты в мм. Отсчёт X от кромки T1, Y от верхнего края. Схема ${s.scheme}. T1 ${s.t1InB3 ? 'входит' : 'не входит'} в B3.`);
+    const schemeName = s.scheme === 'A2' ? 'A2, печать перевёрнута' : 'A1, печать прямо';
+    const coords = element('p', `Размеры в мм. По ширине отсчёт от кромки T1, по длине от верхнего края. Ориентация печати ${schemeName}. Кромка T1 ${s.t1InB3 ? 'входит' : 'не входит'} в клапан B3.`);
     const status = checkStatus(currentChecks);
     const checks = currentChecks.map(row => [severity(row), `${row.label} · ${row.text}`]);
     sheet.replaceChildren(heading, sub, drawing, sizeList, coords,
       element('h2', 'Швы и обработка'), printRows(printOperations(s, g)),
-      element('h2', `Проверка · ${status.text}`), printRows(checks.length ? checks : [['Геометрия', 'Замечаний нет']]));
+      element('h2', `Проверка · ${status.text}`), printRows(checks.length ? checks : [['Размеры', 'Замечаний нет']]));
   };
 
   FFS.printOrder = function () {

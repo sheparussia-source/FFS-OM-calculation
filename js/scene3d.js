@@ -67,7 +67,7 @@
     const mount = $('three-mount');
     if (!mount || scene) return;
     if (typeof THREE === 'undefined') {
-      mount.innerHTML = '<div class="three-status">Загрузка 3D-движка Three.js…<br>Если работаете без интернета, положите <code>three.min.js</code> в папку <code>lib/</code>.</div>';
+      mount.innerHTML = '<div class="three-status">Загрузка объёмной модели.<br>Если нет сети, положите файл three.min.js в папку lib.</div>';
       return;
     }
 
@@ -77,7 +77,7 @@
     try {
       renderer = new THREE.WebGLRenderer({ antialias: true });
     } catch {
-      mount.innerHTML = '<div class="three-status">WebGL недоступен. Чертёж и сечение X–Z продолжают работать.</div>';
+      mount.innerHTML = '<div class="three-status">Объёмная модель недоступна. Чертёж и сечение рукава работают.</div>';
       return;
     }
     scene = new THREE.Scene();
@@ -227,7 +227,7 @@
       g2.fillText('ЛИЦО', 0, -titleMm * 0.24 * pxPerMmY);
       g2.fillStyle = '#2563eb';
       g2.font = `700 ${Math.round(subMm * pxPerMmY)}px monospace`;
-      g2.fillText(`FFS ${S.B1}×${S.A} (${S.scheme})`, 0, titleMm * 0.48 * pxPerMmY);
+      g2.fillText(`Лицо ${S.B1}×${S.A}, ${S.scheme === 'A2' ? 'печать перевёрнута' : 'печать прямо'}`, 0, titleMm * 0.48 * pxPerMmY);
       g2.restore();
     }
 

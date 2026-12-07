@@ -48,7 +48,7 @@
     const seamS2 = seamS1 + st.S2off;
     const seamErrors = [];
     for (const [name, x] of [['S1', seamS1], ['S2', seamS2], ['S3', seamS3]]) {
-      if (st[name] && (x < 0 || x > st.B)) seamErrors.push(`${name} = ${FFS.formatNum(x)} мм за пределами полотна 0…${FFS.formatNum(st.B)} мм`);
+      if (st[name] && (x < 0 || x > st.B)) seamErrors.push(`${name} на ${FFS.formatNum(x)} мм, это вне полотна от 0 до ${FFS.formatNum(st.B)} мм`);
     }
     const channel = st.S1 && st.S3 && Math.min(seamS1, seamS3) >= 0 && Math.max(seamS1, seamS3) <= st.B
       ? { left: Math.min(seamS1, seamS3), right: Math.max(seamS1, seamS3), width: Math.abs(seamS3 - seamS1) }
@@ -89,37 +89,54 @@
   FFS.evalPolytexTooling = function (S) {
     const st = S || FFS.state;
     const b2Max = st.B2 + Math.max(0, st.B2tolP);
-    // Граница Small/Medium стыкуется на 290: дробь 289.4 не выпадает в «Вне S/M».
-    // Отдельного класса Large в расчёте нет, поэтому у Medium нет верхней границы B1.
+    const noLarger = 'Отдельного класса больше Medium нет.';
+    const pack = (cls, text, detail, meaning) => ({
+      cls, text, detail,
+      hint: `Оснастка станка Polytex по ширине лица B1 и фальца B2. ${meaning} ${noLarger}`
+    });
+    // Граница Small/Medium стыкуется на 290: дробь 289.4 не выпадает из классов.
+    // Отдельного класса больше Medium в расчёте нет, поэтому у Medium нет верхней границы B1.
     if (st.B1 >= 210 && st.B1 < 290 && b2Max <= 120) {
-      return { cls: 'pill-info', text: 'POLYTEX: Small', detail: `Small (B1≥210, B2≤120; факт B2+доп=${b2Max} мм)` };
+      return pack('pill-info', 'POLYTEX: Small',
+        `Small, лицо B1 от 210 мм, фальц B2 до 120 мм, фальц с допуском ${b2Max} мм`,
+        'Small - пакет садится на малую оснастку.');
     }
     if (st.B1 >= 260 && st.B1 < 290 && st.B2 <= 200) {
-      const warn = b2Max > 200 ? `, B2+доп=${b2Max}!` : '';
-      return { cls: 'pill-warn', text: `POLYTEX: Med (пред.${warn})`, detail: `Предел Medium (B1 260..289 мм, B2+доп=${b2Max} мм)` };
+      const extra = b2Max > 200 ? `, фальц ${b2Max}` : '';
+      return pack('pill-warn', `POLYTEX: Medium, предел${extra}`,
+        `Предел Medium, лицо B1 от 260 до 289 мм, фальц с допуском ${b2Max} мм`,
+        'Пакет на пределе средней оснастки Medium.');
     }
     if (st.B1 >= 290 && st.B2 <= 200) {
       if (b2Max > 200) {
-        return { cls: 'pill-warn', text: `POLYTEX: Med (B2+доп=${b2Max}!)`, detail: `Medium (B2 ном. ≤200, но с допуском ${b2Max} > 200 мм)` };
+        return pack('pill-warn', `POLYTEX: Medium, фальц ${b2Max}`,
+          `Medium, номинальный фальц B2 до 200 мм, с допуском ${b2Max} мм, это больше 200 мм`,
+          'Medium - пакет садится на среднюю оснастку, но фальц с допуском шире предела.');
       }
-      return { cls: 'pill-info', text: 'POLYTEX: Medium', detail: `Medium (B1≥290, B2≤200; факт B2+доп=${b2Max} мм)` };
+      return pack('pill-info', 'POLYTEX: Medium',
+        `Medium, лицо B1 от 290 мм, фальц B2 до 200 мм, фальц с допуском ${b2Max} мм`,
+        'Medium - пакет садится на среднюю оснастку.');
     }
     if (st.B1 >= 190 && st.B1 < 210 && b2Max <= 120) {
-      return { cls: 'pill-warn', text: 'POLYTEX: Small (пред.)', detail: `Предел оснастки Small (190..210 мм)` };
+      return pack('pill-warn', 'POLYTEX: Small, предел',
+        'Предел Small, лицо B1 от 190 до 210 мм',
+        'Пакет на пределе малой оснастки Small.');
     }
-    return { cls: 'pill-warn', text: 'POLYTEX: Вне S/M', detail: `Не попадает в Small/Medium (нужна Large / проверка оснастки)` };
+    return pack('pill-warn', 'POLYTEX: вне Small и Medium',
+      'Не входит в Small и Medium. Отдельного класса больше Medium нет, оснастку нужно проверить отдельно.',
+      'Пакет не садится на Small и Medium.');
   };
 
   FFS.pushStripHits = function (rows, name, b, st, g, allowGusset = false) {
     const tol = Math.max(Math.abs(st.B2tolM), Math.abs(st.B2tolP));
     if (b.left < 0 || b.right > st.B) {
-      rows.push({ label: `${name} край полотна`, status: 'err', text: 'Вылет за B!' });
+      rows.push({ label: `${name}, край полотна`, status: 'err', text: 'Выходит за ширину полотна B' });
       return;
     }
     const hitL = b.right > g.s2 && b.left < g.s4;
     const hitR = b.right > g.s5 && b.left < g.s7;
     if (!allowGusset && (hitL || hitR)) {
-      rows.push({ label: `${name} ↔ Фальц B2`, status: 'err', text: 'Наезд на фальц!' });
+      rows.push({ label: `${name} и фальц B2`, status: 'err', text: 'Заходит на фальц B2' });
     } else if (!allowGusset) {
       const gaps = [
         Math.abs(b.right - g.s2), Math.abs(b.left - g.s4),
@@ -127,22 +144,22 @@
       ];
       const minGap = Math.round(Math.min(...gaps) * 10) / 10;
       if (minGap < tol) {
-        rows.push({ label: `${name} до фальца`, status: 'warn', text: `${minGap} мм (< ±${tol})` });
+        rows.push({ label: `${name}, отступ до фальца`, status: 'warn', text: `До фальца ${minGap} мм при допуске ±${tol} мм` });
       }
     }
     if (b.left < g.s1L || b.right > g.s8) {
-      rows.push({ label: `${name} ↔ Кромка T`, status: 'err', text: 'Наезд на T1/T2!' });
+      rows.push({ label: `${name} и кромка`, status: 'err', text: 'Заходит на кромку T1 или T2' });
     } else if (b.left < g.s1L + st.T2) {
       const ov = Math.round((g.s1L + st.T2 - b.left) * 10) / 10;
-      rows.push({ label: `${name} ↔ Подгиб T2`, status: 'warn', text: `Заход ${ov} мм` });
+      rows.push({ label: `${name} и подгиб T2`, status: 'warn', text: `Заходит под подгиб кромки T2 на ${ov} мм` });
     }
     for (const [nameOfSeam, x] of [['S1', g.seamS1], ['S2', g.seamS2], ['S3', g.seamS3]]) {
       if (st[nameOfSeam] && b.left < x && b.right > x) {
-        rows.push({ label: `${name} ↔ Шов ${nameOfSeam}`, status: 'err', text: 'Полоса пересекает шов' });
+        rows.push({ label: `${name} и шов ${nameOfSeam}`, status: 'err', text: 'Пересекает продольный шов' });
       }
     }
     if (g.channel && b.left < g.channel.right && b.right > g.channel.left && g.channel.width > 0) {
-      rows.push({ label: `${name} ↔ Канал S1–S3`, status: 'warn', text: 'Заход в канал S1–S3' });
+      rows.push({ label: `${name} и зазор швов S1-S3`, status: 'warn', text: 'Заходит в зазор швов S1-S3' });
     }
   };
 
@@ -151,7 +168,7 @@
     const overX = x0 < -0.1 || x1 > web.B + 0.1;
     const overY = y0 < -0.1 || y1 > web.A + 0.1;
     if (overX || overY) {
-      rows.push({ label, status: 'err', text: 'Вылет за полотно!' });
+      rows.push({ label, status: 'err', text: 'Выходит за край полотна' });
     }
   };
 
@@ -161,7 +178,7 @@
     const rows = g.seamErrors.map(text => ({ label: 'Продольный шов', status: 'err', text }));
 
     if (FFS.ui.symNote) {
-      rows.push({ label: 'Автоподбор', status: 'warn', text: FFS.ui.symNote });
+      rows.push({ label: 'Подбор полос', status: 'warn', text: FFS.ui.symNote });
     }
 
     if (st.embOn) {
@@ -174,9 +191,9 @@
       for (let k = 0; k < active.length - 1; k++) {
         if (active[k].b.right > active[k + 1].b.left + 0.1) {
           rows.push({
-            label: `E${active[k].i + 1} ↔ E${active[k + 1].i + 1}`,
+            label: `Тиснение E${active[k].i + 1} и E${active[k + 1].i + 1}`,
             status: 'err',
-            text: `Перекрытие ${Math.round(active[k].b.right - active[k + 1].b.left)} мм!`
+            text: `Перекрытие ${Math.round(active[k].b.right - active[k + 1].b.left)} мм`
           });
         }
       }
@@ -187,9 +204,9 @@
           const a = active[k], b = active[n - 1 - k];
           const delta = Math.round(((b.b.center - g.xCenter) - (g.xCenter - a.b.center)) * 10) / 10;
           rows.push({
-            label: `Ось B1: E${a.i + 1}↔E${b.i + 1}`,
+            label: `Тиснение E${a.i + 1} и E${b.i + 1} от оси лица`,
             status: Math.abs(delta) <= 2 ? 'ok' : 'err',
-            text: Math.abs(delta) <= 2 ? '✓ OK' : `Δ ${delta > 0 ? '+' : ''}${delta} мм`
+            text: Math.abs(delta) <= 2 ? 'Совпадает' : `Сдвиг ${delta > 0 ? '+' : ''}${delta} мм`
           });
         }
         if (n === 4) {
@@ -197,9 +214,9 @@
           const d24 = Math.round(((active[3].b.left - active[1].b.left) - g.halfPerim) * 10) / 10;
           const ok = Math.abs(d13) <= 2 && Math.abs(d24) <= 2;
           rows.push({
-            label: `Лицо=Тыл (шаг ${g.halfPerim})`,
+            label: `Лицо и тыл, шаг ${g.halfPerim} мм`,
             status: ok ? 'ok' : 'err',
-            text: ok ? '✓ Совпадают' : `Δ ${d13}/${d24} мм`
+            text: ok ? 'Совпадают' : `Расхождение ${d13} и ${d24} мм`
           });
         }
       } else if (active.length) {
@@ -207,7 +224,7 @@
       }
 
       active.forEach(item => {
-        FFS.pushStripHits(rows, `E${item.i + 1}`, item.b, st, g);
+        FFS.pushStripHits(rows, `Тиснение E${item.i + 1}`, item.b, st, g);
       });
     }
 
@@ -216,12 +233,12 @@
       st.P.forEach((v, i) => {
         if (v === null) return;
         const b = FFS.getStripBounds(v, st.perfW, pAlign);
-        FFS.pushStripHits(rows, `P${i + 1}`, b, st, g, st.perfAllowGusset);
+        FFS.pushStripHits(rows, `Перфорация P${i + 1}`, b, st, g, st.perfAllowGusset);
         for (let j = i + 1; j < st.P.length; j++) {
           if (st.P[j] === null) continue;
           const other = FFS.getStripBounds(st.P[j], st.perfW, pAlign);
           const overlap = Math.min(b.right, other.right) - Math.max(b.left, other.left);
-          if (overlap > 0.000001) rows.push({ label: `P${i + 1} ↔ P${j + 1}`, status: 'err', text: `Перекрытие ${FFS.formatNum(overlap)} мм` });
+          if (overlap > 0.000001) rows.push({ label: `Перфорация P${i + 1} и P${j + 1}`, status: 'err', text: `Перекрытие ${FFS.formatNum(overlap)} мм` });
         }
       });
 
@@ -231,9 +248,9 @@
           const bj = FFS.getStripBounds(st.P[j], st.perfW, pAlign);
           const delta = Math.round(((bj.center - g.xCenter) - (g.xCenter - bi.center)) * 10) / 10;
           rows.push({
-            label: `Перф. P${i + 1}↔P${j + 1}`,
+            label: `Перфорация P${i + 1} и P${j + 1} от оси лица`,
             status: Math.abs(delta) <= 2 ? 'ok' : (st.symMode !== 'off' ? 'err' : 'muted'),
-            text: Math.abs(delta) <= 2 ? '✓ OK' : `Δ ${delta > 0 ? '+' : ''}${delta} мм`
+            text: Math.abs(delta) <= 2 ? 'Совпадает' : `Сдвиг ${delta > 0 ? '+' : ''}${delta} мм`
           });
         }
       });
@@ -256,30 +273,30 @@
     const outer = [g.s1L, g.s2], inner = [g.s7, g.s8];
     if (st.cutExtOn) {
       const box = cutBox(st.cutExtPat, st.C1, st.D1);
-      FFS.markExtent(rows, 'Разрезы C1/D1', box.x0, box.x1, box.y0, box.y1, st);
-      checkFlap('Разрезы C1/D1', box.x0, box.x1, [outer]);
+      FFS.markExtent(rows, 'Внешние разрезы C1/D1', box.x0, box.x1, box.y0, box.y1, st);
+      checkFlap('Внешние разрезы C1/D1', box.x0, box.x1, [outer]);
     }
     if (st.cutIntOn) {
       const box = cutBox(st.cutIntPat, st.C2, st.D2);
-      FFS.markExtent(rows, 'Разрезы C2/D2', box.x0, box.x1, box.y0, box.y1, st);
-      checkFlap('Разрезы C2/D2', box.x0, box.x1, [inner]);
+      FFS.markExtent(rows, 'Внутренние разрезы C2/D2', box.x0, box.x1, box.y0, box.y1, st);
+      checkFlap('Внутренние разрезы C2/D2', box.x0, box.x1, [inner]);
     }
     if (st.fgOn) {
-      checkFlap('Тиснение F/G', st.F - 14, st.F + 14, [outer, inner]);
-      FFS.markExtent(rows, 'Тиснение F/G', st.F - 14, st.F + 14, st.G, st.G + 95, st);
+      checkFlap('Тиснение в клапане F/G', st.F - 14, st.F + 14, [outer, inner]);
+      FFS.markExtent(rows, 'Тиснение в клапане F/G', st.F - 14, st.F + 14, st.G, st.G + 95, st);
     }
 
     if (st.transOn) {
       const tr = FFS.getTransverseGeom(st);
       if (tr.topEnd >= tr.botStart) {
-        rows.push({ label: 'Поперечные швы', status: 'err', text: 'Швы перекрываются!' });
+        rows.push({ label: 'Поперечные швы', status: 'err', text: 'Поперечные швы наезжают друг на друга' });
       } else if (tr.safeTop >= tr.safeBot) {
-        rows.push({ label: 'Мёртвые зоны (A)', status: 'warn', text: 'Нет чистой зоны печати' });
+        rows.push({ label: 'Мёртвые зоны по длине', status: 'warn', text: 'Нет чистой зоны для печати' });
       }
 
       const checkY = (label, y0, y1) => {
         if (y0 < tr.topEnd - 0.1 || y1 > tr.botStart + 0.1) {
-          rows.push({ label, status: 'err', text: 'В зоне попер. шва!' });
+          rows.push({ label, status: 'err', text: 'Попадает на поперечный шов' });
         } else if (tr.dz > 0 && (y0 < tr.safeTop - 0.1 || y1 > tr.safeBot + 0.1)) {
           rows.push({ label, status: 'warn', text: 'В мёртвой зоне шва' });
         }
@@ -291,15 +308,15 @@
       if (st.cutExtOn) {
         const { rows: rExt } = FFS.parseMatrix(st.cutExtPat);
         const hExt = (rExt - 1) * 14 + 9;
-        checkY('Разрезы C1/D1', st.D1, st.D1 + hExt);
+        checkY('Внешние разрезы C1/D1', st.D1, st.D1 + hExt);
       }
       if (st.cutIntOn) {
         const { rows: rInt } = FFS.parseMatrix(st.cutIntPat);
         const hInt = (rInt - 1) * 14 + 9;
-        checkY('Разрезы C2/D2', st.D2, st.D2 + hInt);
+        checkY('Внутренние разрезы C2/D2', st.D2, st.D2 + hInt);
       }
       if (st.fgOn) {
-        checkY('Тиснение F/G', st.G, st.G + 95);
+        checkY('Тиснение в клапане F/G', st.G, st.G + 95);
       }
     }
 
@@ -319,7 +336,7 @@
     let e1L, e2L, e3L, e4L;
     if (mode === 'gusset') {
       const m = Math.min(st.symMargin, maxFaceMargin);
-      if (st.symMargin > maxFaceMargin) FFS.ui.symNote = `Отступ ограничен до ${m} мм (ширина B1)`;
+      if (st.symMargin > maxFaceMargin) FFS.ui.symNote = `Отступ уменьшен до ${m} мм, иначе тиснение не входит в лицо B1`;
       e1L = g.s2 - m - W;
       e2L = g.s4 + m;
       e3L = g.s5 - m - W;
@@ -330,10 +347,10 @@
       let dGusset = g.s2 - (rawE1L + W);
       if (dGusset > maxFaceMargin) {
         dGusset = maxFaceMargin;
-        FFS.ui.symNote = `E1 сдвинут: отступ ≤ ${maxFaceMargin} мм (без нахлёста E2/E3)`;
+        FFS.ui.symNote = `Тиснение E1 сдвинуто, отступ не больше ${maxFaceMargin} мм, чтобы полосы не наезжали`;
       } else if (dGusset < 0) {
         dGusset = 0;
-        FFS.ui.symNote = 'E1 сдвинут к границе фальца';
+        FFS.ui.symNote = 'Тиснение E1 сдвинуто к границе фальца';
       }
       e1L = g.s2 - dGusset - W;
       e2L = g.s4 + dGusset;
@@ -369,7 +386,7 @@
         return left < strip.right - 1e-7 && left + W > strip.left + 1e-7;
       });
       if (overlaps || checks.some(row => row.status === 'err')) {
-        FFS.ui.symNote = `Для P${src + 1} нет свободного симметричного места`;
+        FFS.ui.symNote = `Для перфорации P${src + 1} нет свободного места симметрично`;
         return;
       }
       st.P[dst] = left + shift;
