@@ -207,7 +207,8 @@
     const items = [];
     for (const key of ['S3', 'S2', 'S1']) {
       if (!s[key]) continue;
-      const shift = key === 'S2' ? `, сдвиг ${mm(s.S2off)}` : key === 'S3' ? `, сдвиг ${mm(s.S3off)}` : '';
+      const s3shift = FFS.formatS3Shift(s) === FFS.S3_ON_S1 ? ', шов на S1' : `, сдвиг ${mm(s.S3off)}`;
+      const shift = key === 'S2' ? `, сдвиг ${mm(s.S2off)}` : key === 'S3' ? s3shift : '';
       items.push([`Продольный шов ${key}`, `от наружного края T1 ${mm(g['seam' + key])}${shift}`]);
     }
     const channelInfo = FFS.describeChannel(s, g);

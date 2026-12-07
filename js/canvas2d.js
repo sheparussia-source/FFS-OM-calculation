@@ -290,19 +290,20 @@
         const st = FFS.getStripBounds(val, S.embW, S.embAlign);
         if (st.right < 0 || st.left > S.B) return;
         const r = rectX(st.left, st.right);
-        const hitF = (st.right > g.s2 && st.left < g.s4) || (st.right > g.s5 && st.left < g.s7) || st.left < 0 || st.right > S.B;
+        const hitF = FFS.stripHitsGusset(st, g) || st.left < 0 || st.right > S.B;
+        const badInk = FFS.EMBOSS_ERROR_INK;
 
         ctx2d.save();
-        ctx2d.fillStyle = hitF ? 'rgba(220,38,38,0.18)' : 'rgba(100,116,139,0.18)';
+        ctx2d.fillStyle = hitF ? badInk.fill : 'rgba(100,116,139,0.18)';
         ctx2d.fillRect(r.x, oy, r.w, webH);
-        ctx2d.strokeStyle = hitF ? 'rgba(220,38,38,0.65)' : 'rgba(71,85,105,0.45)';
+        ctx2d.strokeStyle = hitF ? badInk.hatch : 'rgba(71,85,105,0.45)';
         ctx2d.lineWidth = 0.85;
         ctx2d.beginPath();
         for (let y = oy - r.w; y < oy + webH; y += 8) {
           ctx2d.moveTo(r.x, y); ctx2d.lineTo(r.x + r.w, y + r.w);
         }
         ctx2d.stroke();
-        ctx2d.strokeStyle = hitF ? '#dc2626' : '#475569';
+        ctx2d.strokeStyle = hitF ? badInk.line : '#475569';
         ctx2d.strokeRect(r.x, oy, r.w, webH);
         ctx2d.restore();
 
@@ -325,10 +326,23 @@
         const pst = FFS.getStripBounds(val, S.perfW, S.perfAlign || 'left');
         if (pst.right < 0 || pst.left > S.B) return;
         const r = rectX(pst.left, pst.right);
+        const ink = FFS.perfDrawInk(S, pst, g);
+        const bad = ink === FFS.EMBOSS_ERROR_INK;
         ctx2d.save();
-        ctx2d.fillStyle = 'rgba(37,99,235,0.11)';
+        ctx2d.fillStyle = ink.fill;
         ctx2d.fillRect(r.x, oy, r.w, webH);
-        ctx2d.fillStyle = '#1d4ed8';
+        if (bad) {
+          ctx2d.strokeStyle = ink.hatch;
+          ctx2d.lineWidth = 0.85;
+          ctx2d.beginPath();
+          for (let y = oy - r.w; y < oy + webH; y += 8) {
+            ctx2d.moveTo(r.x, y); ctx2d.lineTo(r.x + r.w, y + r.w);
+          }
+          ctx2d.stroke();
+          ctx2d.strokeStyle = ink.line;
+          ctx2d.strokeRect(r.x, oy, r.w, webH);
+        }
+        ctx2d.fillStyle = bad ? ink.line : ink.dot;
         for (let y = oy + 6; y < oy + webH - 4; y += 9) {
           for (let x = r.x + 4; x < r.x + r.w - 2; x += 7) ctx2d.fillRect(x, y, 1.8, 1.8);
         }
@@ -340,8 +354,8 @@
           lx: r.x + r.w / 2,
           ly: oy + 32 + (idx % 2) * 16,
           txt: `P${idx + 1}:${val}`,
-          stroke: '#1d4ed8',
-          color: '#1d4ed8'
+          stroke: bad ? FFS.EMBOSS_ERROR_INK.line : '#1d4ed8',
+          color: bad ? FFS.EMBOSS_ERROR_INK.line : '#1d4ed8'
         });
       });
     }
@@ -768,10 +782,10 @@
         S.P[h.idx] = clamp(o.P[h.idx] + dxMm, 0, S.B);
         tipText = `Перфорация P${h.idx + 1} = ${S.P[h.idx]} мм`;
       } else if (h.type === 'seam') {
-        const k = h.key + 'off';
-        const base = h.key === 'S3' && o.S3off === 0 ? FFS.getGeom(o).seamS3 - FFS.getGeom(o).seamS1 : o[k];
-        S[k] = dxMm === 0 ? o[k] : base + dxMm;
-        tipText = `Сдвиг шва ${h.key}: ${S[k]} мм`;
+        const drag = FFS.seamDragOffset(o, h.key, dxMm);
+        S[h.key + 'off'] = drag.off;
+        if (h.key === 'S3') S.S3atS1 = drag.atS1;
+        tipText = drag.atS1 ? 'Шов S3 на линии S1' : `Сдвиг шва ${h.key}: ${FFS.formatNum(drag.off)} мм`;
       } else if (h.type === 'pm') {
         S.pmX = clamp(o.pmX + dxMm, 0, Math.max(0, S.B - S.pmW));
         S.pmY = clamp(o.pmY + dyMm, 0, Math.max(0, S.A - S.pmH));

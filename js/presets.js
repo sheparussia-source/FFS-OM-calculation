@@ -21,6 +21,17 @@
   FFS.$ = function (id) { return document.getElementById(id); };
   FFS.clamp = function (v, lo, hi) { return Math.max(lo, Math.min(hi, v)); };
 
+  // null, если число уже внутри предела. Иначе предел, которым его заменяют.
+  FFS.replacedByLimit = function (value, min, max) {
+    if (!Number.isFinite(value)) return null;
+    const limited = FFS.clamp(value, min, max);
+    return limited === value ? null : limited;
+  };
+
+  FFS.limitReplacementNote = function (name, raw, limit) {
+    return `Поле ${name}. ${raw} заменено на предел ${FFS.formatNum(limit)}.`;
+  };
+
   // Запятая и точка - десятичные разделители. Пробел между разрядами снимается.
   FFS.parseLocaleNumber = function (raw) {
     if (typeof raw === 'number') return raw;
@@ -80,7 +91,7 @@
   FFS.DEFAULT_STATE = {
     A: 700, B: 880, autoB: false, autoB4: true, B1: 300, B2: 120, B2tolM: -6, B2tolP: 6,
     B3: 150, B4: 150, T1: 8, T2: 32, t1InB3: false,
-    productMode: 'one', S1: true, S2: false, S3: false, S2off: 12, S3off: 0,
+    productMode: 'one', S1: true, S2: false, S3: false, S2off: 12, S3off: 0, S3atS1: false,
     symMode: 'face_back', symMargin: 15, showZones: true, mirror2d: false,
     embOn: false, embW: 62, embAlign: 'left', E: [null, null, null, null, null],
     perfOn: false, perfAllowGusset: false, perfW: 25, perfAlign: 'left', P: [null, null, null, null],
@@ -107,7 +118,7 @@
       'S2off', 'S3off', 'symMargin', 'embW', 'perfW', 'C1', 'D1', 'C2', 'D2', 'F', 'G',
       'pmW', 'pmH', 'pmX', 'pmY', 'topSeal', 'botSeal', 'deadZone',
       'omOpacity2D', 'omOpacity3D', 'omCropL', 'omCropR', 'omCropT', 'omCropB'];
-    const boolKeys = ['autoB', 'autoB4', 't1InB3', 'S1', 'S2', 'S3', 'showZones', 'mirror2d',
+    const boolKeys = ['autoB', 'autoB4', 't1InB3', 'S1', 'S2', 'S3', 'S3atS1', 'showZones', 'mirror2d',
       'embOn', 'perfOn', 'perfAllowGusset', 'cutExtOn', 'cutIntOn', 'fgOn', 'pmOn',
       'transOn', 'omShow2D', 'omShow3D', 'omHideLabels3D', 'omFlipX', 'omRot180'];
     const strKeys = ['symMode', 'embAlign', 'perfAlign', 'cutExtPat', 'cutIntPat', 'pmColor', 'scheme'];
@@ -130,7 +141,9 @@
     });
 
     if (typeof raw.autoB4 !== 'boolean') {
-      base.autoB4 = !base.autoB;
+      // Старый файл без флага. Записанный клапан B4 оставляем как есть, авто его не переписывает.
+      const writtenB4 = raw.B4 != null && raw.B4 !== '' && Number.isFinite(FFS.parseLocaleNumber(raw.B4));
+      base.autoB4 = writtenB4 ? false : !base.autoB;
     }
     if (base.autoB4 && base.autoB) {
       base.autoB = false;
