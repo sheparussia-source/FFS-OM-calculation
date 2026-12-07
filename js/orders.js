@@ -15,14 +15,21 @@
     T1: 'T1, наружная кромка',
     T2: 'T2, внутренняя кромка'
   };
-  const exampleName = 'Учебный пример, 880 на 700';
+  let exampleTitle = 'Учебный пример';
   // 35 мм — текущий шаг форсунок станка. Только текст справки, не формула положения шва.
-  const nozzlePitchNote = 'Шаг форсунок станка 35 мм, только справка. Положение швов S2 и S3 задаётся сдвигом. Сдвиг S3 0 мм ставит шов на край внутреннего клапана B4.';
+  const nozzlePitchNote = 'Шаг форсунок станка 35 мм, только справка. Это не ошибка и швы от этого шага не сдвигаются. Положение швов S2 и S3 задаётся сдвигом. Сдвиг S3 0 мм ставит шов на край внутреннего клапана B4.';
   let savedState, savedArtwork, orderExample = false, storedOnlyInSession = false;
   let currentChecks = [];
 
   function orderName() {
-    return FFS.getPresetById(FFS.ui.activePresetId)?.name || (orderExample ? exampleName : 'Новый расчёт');
+    return FFS.getPresetById(FFS.ui.activePresetId)?.name || (orderExample ? exampleTitle : 'Лист без заказа');
+  }
+
+  function describeExample(s) {
+    const tr = FFS.getTransverseGeom(s);
+    const title = 'Учебный пример';
+    const note = `Учебный пример, не заказ из производства. Ширина полотна B ${number(s.B)} мм, длина пакета A ${number(s.A)} мм, чистая высота шага ${number(tr.effA)} мм. Лицо B1 ${number(s.B1)} мм, два фальца B2 по ${number(s.B2)} мм, внутренний клапан B4 ${s.autoB4 ? 'считается сам из остатка ширины' : number(s.B4) + ' мм'}. Фотометка шириной ${number(s.pmW)} мм и высотой ${number(s.pmH)} мм, отступ от кромки T1 ${number(s.pmX)} мм, от верхнего края ${number(s.pmY)} мм. Упражнение специально показывает ошибку: задайте ширину B 830 мм и откройте Проверка. Верните ширину B ${number(s.B)} мм, и эти строки пропадут.`;
+    return { title, note };
   }
 
   FFS.hasOrderChanges = function () {
@@ -40,22 +47,32 @@
   FFS.updateOrderHeader = function () {
     $('order-name').textContent = orderName();
     const dirty = FFS.hasOrderChanges();
-    $('order-status').textContent = dirty ? 'Есть несохранённые изменения'
+    $('order-status').textContent = dirty ? 'Изменён, не сохранён'
       : storedOnlyInSession ? 'Сохранён только в этой сессии'
-      : FFS.ui.activePresetId ? 'Сохранён' : (orderExample ? 'Учебный пример' : 'Черновик');
+      : FFS.ui.activePresetId ? 'Сохранён в этом браузере'
+      : (orderExample ? 'Учебный пример, не заказ' : 'Пустой лист, не сохранён');
     $('order-status').classList.toggle('unsaved', dirty || storedOnlyInSession);
     $('example-note').hidden = !orderExample;
     $('btn-save-copy').disabled = !FFS.ui.activePresetId && !orderExample;
   };
 
-  FFS.confirmOrderChange = function () {
-    return !FFS.hasOrderChanges() || root.confirm('В текущем расчёте есть несохранённые изменения. Открыть другой расчёт?');
+  FFS.confirmOrderChange = function (purpose) {
+    if (!FFS.hasOrderChanges()) return true;
+    const text = {
+      reset: 'Лист не сохранён. Новый расчёт сотрёт текущие числа и откроет пустой лист, не заказ из списка.',
+      example: 'Лист не сохранён. Открыть учебный пример? Текущие числа сбросятся.',
+      open: 'Лист не сохранён. Открыть выбранный заказ? Текущие числа сбросятся.'
+    }[purpose] || 'Лист не сохранён. Продолжить и сбросить текущие числа?';
+    return root.confirm(text);
   };
 
   function openExample() {
-    if (!FFS.confirmOrderChange()) return;
+    if (!FFS.confirmOrderChange('example')) return;
     FFS.loadDefaultTemplate();
     Object.assign(FFS.state, { transOn: true, pmOn: true, pmX: 60, pmY: 70 });
+    const copy = describeExample(FFS.state);
+    exampleTitle = copy.title;
+    $('example-note').textContent = copy.note;
     FFS.syncStateToInputs();
     FFS.rememberOrder({ example: true });
     FFS.switchTab('geo', $('tab-btn-geo'));
@@ -96,12 +113,17 @@
     return { err: 'Ошибка', warn: 'Предупреждение', pending: 'Не проверено', ok: 'В порядке', muted: 'Справка' }[row.status];
   }
 
-  function checkStatus(rows) {
+  FFS.orderCheckStatus = function (rows) {
     const errors = rows.filter(r => r.status === 'err').length;
     const warnings = rows.filter(r => r.status === 'warn').length;
+    // «Не проверено» и справка, включая шаг форсунок 35 мм, в счётчик не входят.
     if (errors) return { text: 'Есть ошибки', count: errors, tone: 'err' };
     if (warnings) return { text: 'Есть предупреждения', count: warnings, tone: 'warn' };
     return { text: 'Размеры сходятся', count: 0, tone: 'ok' };
+  };
+
+  function checkStatus(rows) {
+    return FFS.orderCheckStatus(rows);
   }
 
   function element(tag, text, className) {
@@ -115,7 +137,8 @@
     const state = FFS.state;
     currentChecks = [...rows];
     if (state.S1 && !FFS.hasArtwork()) currentChecks.push({
-      label: 'Стык рисунка на шве S1', status: 'pending', field: 'om-file', text: 'Загрузите макет, чтобы проверить стык рисунка'
+      label: 'Стык рисунка на шве S1', status: 'pending', field: 'om-file',
+      text: 'Загрузите макет. Сравнятся цвет у наружного края T1 и у линии S1. Это одна пара шва, не второй шов. В счётчик замечаний эта строка не входит.'
     });
     if (FFS.hasArtwork()) {
       const deviation = FFS.artworkProportionDeviation(state);
@@ -126,7 +149,14 @@
     for (const [enabled, strips, label, field] of [
       [state.embOn, state.E, 'Тиснение E1-E5', 'E1'], [state.perfOn, state.P, 'Перфорация P1-P4', 'P1']
     ]) {
-      if (enabled && strips.every(value => value === null)) currentChecks.push({ label, status: 'warn', text: 'Обработка включена. Задайте координаты.', field });
+      if (enabled && strips.every(value => value === null)) {
+        currentChecks.push({
+          label, status: 'warn', field,
+          text: label.startsWith('Тиснение')
+            ? 'Тиснение включено, а координаты E1-E5 пустые. Задайте полосы.'
+            : 'Перфорация включена, а координаты P1-P4 пустые. Задайте полосы.'
+        });
+      }
     }
     currentChecks.push({ label: 'Шаг форсунок', status: 'muted', text: nozzlePitchNote });
     const rank = { err: 0, warn: 1, pending: 2, ok: 3, muted: 4 };
@@ -143,7 +173,7 @@
     const focused = list.contains(document.activeElement) ? document.activeElement.dataset.check : null;
     const items = currentChecks.map(row => {
       const key = fieldFor(row);
-      const item = element(key ? 'button' : 'div', '', 'check-item');
+      const item = element(key ? 'button' : 'div', '', row.status === 'muted' ? 'check-ref' : 'check-item');
       if (key) {
         item.type = 'button';
         item.dataset.check = `${key}:${row.label}:${row.text}`;
@@ -178,9 +208,9 @@
     for (const key of ['S3', 'S2', 'S1']) {
       if (!s[key]) continue;
       const shift = key === 'S2' ? `, сдвиг ${mm(s.S2off)}` : key === 'S3' ? `, сдвиг ${mm(s.S3off)}` : '';
-      items.push([`Продольный шов ${key}`, `X = ${mm(g['seam' + key])}${shift}`]);
+      items.push([`Продольный шов ${key}`, `от наружного края T1 ${mm(g['seam' + key])}${shift}`]);
     }
-    if (g.channel) items.push(['Канал S1–S3', mm(g.channel.width)]);
+    if (g.channel) items.push(['Зазор S1-S3', mm(g.channel.width)]);
     if (s.transOn) items.push(['Поперечные швы', `Верх ${mm(s.topSeal)} · низ ${mm(s.botSeal)} · мёртвая зона ${mm(s.deadZone)}`]);
     for (const [enabled, strips, width, align, label, prefix] of [
       [s.embOn, s.E, s.embW, s.embAlign, 'Тиснение', 'E'],
@@ -193,7 +223,7 @@
     if (s.cutExtOn) items.push(['Внешние разрезы', `C1 = ${mm(s.C1)} · D1 = ${mm(s.D1)} · ${s.cutExtPat}`]);
     if (s.cutIntOn) items.push(['Внутренние разрезы', `C2 = ${mm(s.C2)} · D2 = ${mm(s.D2)} · ${s.cutIntPat}`]);
     if (s.fgOn) items.push(['Тиснение в клапане', `F = ${mm(s.F)} · G = ${mm(s.G)}`]);
-    if (s.pmOn) items.push(['Фотометка', `X = ${mm(s.pmX)} · Y = ${mm(s.pmY)} · ${number(s.pmW)} × ${mm(s.pmH)}`]);
+    if (s.pmOn) items.push(['Фотометка', `размер ${number(s.pmW)} × ${mm(s.pmH)}, от кромки T1 ${mm(s.pmX)}, от верхнего края ${mm(s.pmY)}`]);
     return items.length ? items : [['Обработка', 'Выключена']];
   }
 
@@ -209,16 +239,37 @@
     const sizeList = element('dl', '', 'print-dimensions');
     for (const key of dimensions) {
       const pair = element('div');
-      pair.append(element('dt', dimensionNames[key]), element('dd', mm(s[key])));
+      const shown = key === 'B4' && s[key] < 0
+        ? `не хватает ${number(-s[key])} мм полотна`
+        : mm(s[key]);
+      pair.append(element('dt', dimensionNames[key]), element('dd', shown));
       sizeList.append(pair);
     }
-    const schemeName = s.scheme === 'A2' ? 'A2, печать перевёрнута' : 'A1, печать прямо';
-    const coords = element('p', `Размеры в мм. По ширине отсчёт от кромки T1, по длине от верхнего края. Ориентация печати ${schemeName}. Кромка T1 ${s.t1InB3 ? 'входит' : 'не входит'} в клапан B3.`);
+    const schemeName = s.scheme === 'A2' ? 'A2, печать перевёрнута на 180°' : 'A1, печать прямо';
+    const diff = Math.round((s.B - g.sumB) * 10) / 10;
+    const balance = Math.abs(diff) < 0.5
+      ? `Ширина B сходится с суммой участков, ${mm(s.B)}`
+      : (diff < 0 ? `Полотно короче суммы участков на ${mm(-diff)}` : `Полотно длиннее суммы участков на ${mm(diff)}`);
+    const back = g.backOverlap < -0.5
+      ? `Зазор между клапанами ${mm(-g.backOverlap)}`
+      : (g.backOverlap > 0.5 ? `Нахлёст клапанов B3 и B4 ${mm(g.backOverlap)}, это не ошибка` : 'Тыл сходится с клапанами, фальцы сходятся с лицом');
+    const tooling = FFS.evalPolytexTooling(s);
+    const facts = [
+      ['Ширина B', balance],
+      ['Тыл и фальцы', back],
+      ['Оснастка Polytex', tooling.text]
+    ];
+    if (g.channel) facts.push(['Зазор S1-S3', mm(g.channel.width)]);
+    const coords = element('p', `Размеры в мм. Отсчёт шва идёт от наружного края кромки T1, это не отдельная ось. По длине отсчёт от верхнего края. Ориентация печати ${schemeName}. Кромка T1 ${s.t1InB3 ? 'входит' : 'не входит'} в клапан B3. Кромка T1 на чертеже ${s.mirror2d ? 'справа' : 'слева'}.`);
     const status = checkStatus(currentChecks);
-    const checks = currentChecks.map(row => [severity(row), `${row.label} · ${row.text}`]);
-    sheet.replaceChildren(heading, sub, drawing, sizeList, coords,
+    const findings = currentChecks.filter(row => row.status !== 'muted').map(row => [severity(row), `${row.label} · ${row.text}`]);
+    const notes = currentChecks.filter(row => row.status === 'muted').map(row => [severity(row), `${row.label} · ${row.text}`]);
+    const children = [heading, sub, drawing, sizeList, coords,
       element('h2', 'Швы и обработка'), printRows(printOperations(s, g)),
-      element('h2', `Проверка · ${status.text}`), printRows(checks.length ? checks : [['Размеры', 'Замечаний нет']]));
+      element('h2', 'Сводка с экрана'), printRows(facts),
+      element('h2', `Проверка · ${status.text}`), printRows(findings.length ? findings : [['Размеры', 'Замечаний нет']])];
+    if (notes.length) children.push(element('h2', 'Справка, не ошибка'), printRows(notes));
+    sheet.replaceChildren(...children);
   };
 
   FFS.printOrder = function () {
@@ -228,7 +279,7 @@
 
   FFS.initOrders = function () {
     $('btn-new-order').addEventListener('click', () => {
-      if (!FFS.confirmOrderChange()) return;
+      if (!FFS.confirmOrderChange('reset')) return;
       FFS.loadDefaultTemplate();
       FFS.switchTab('geo', $('tab-btn-geo'));
       $('in-A').focus();

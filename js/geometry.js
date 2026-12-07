@@ -89,47 +89,50 @@
   FFS.evalPolytexTooling = function (S) {
     const st = S || FFS.state;
     const b2Max = st.B2 + Math.max(0, st.B2tolP);
+    const plusTol = Math.max(0, st.B2tolP);
+    const minusTol = Math.abs(st.B2tolM);
+    const gusset = `фальц с допуском ${FFS.formatNum(b2Max)} мм - это B2 ${FFS.formatNum(st.B2)} мм плюс допуск ${FFS.formatNum(plusTol)} мм, минус допуска ${FFS.formatNum(minusTol)} мм`;
     const limits = 'Маленькие: тело пакета минимум 210 мм, фальцовка максимум в развороте 120 мм. Средние: тело пакета минимум 290 мм, фальцовка максимум в развороте 200 мм. Большие: тело пакета минимум 320 мм, фальцовка максимум в развороте 290 мм.';
     const pack = (cls, text, detail, meaning) => ({
       cls, text, detail,
       hint: `Оснастка станка Polytex по ширине лица B1 и фальца B2 с плюсовым допуском. ${limits} ${meaning}`
     });
-    // Граница Small/Medium стыкуется на 290: дробь 289.4 не выпадает из классов.
-    // Large: B1 от 320 и фальц с плюсовым допуском до 290. Если проходит и Medium, берётся Large.
+    // Граница маленьких и средних стыкуется на 290: дробь 289.4 не выпадает из классов.
+    // Большие: B1 от 320 и фальц с плюсовым допуском до 290. Если проходит и в средние, берутся большие.
     if (st.B1 >= 210 && st.B1 < 290 && b2Max <= 120) {
-      return pack('pill-info', 'Polytex оснастка Small',
-        `Small, лицо B1 от 210 мм, фальц B2 до 120 мм, фальц с допуском ${b2Max} мм`,
-        'Small - пакет садится на малую оснастку.');
+      return pack('pill-info', 'Polytex оснастка маленькие',
+        `Маленькие, лицо B1 от 210 мм, фальц B2 до 120 мм, ${gusset}`,
+        'Маленькие - пакет садится на малую оснастку.');
     }
     if (st.B1 >= 260 && st.B1 < 290 && st.B2 <= 200) {
-      const extra = b2Max > 200 ? `, фальц ${b2Max}` : '';
-      return pack('pill-warn', `Polytex оснастка Medium, предел${extra}`,
-        `Предел Medium, лицо B1 от 260 до 289 мм, фальц с допуском ${b2Max} мм`,
-        'Пакет на пределе средней оснастки Medium.');
+      const extra = b2Max > 200 ? `, фальц ${FFS.formatNum(b2Max)}` : '';
+      return pack('pill-warn', `Polytex оснастка средние, предел${extra}`,
+        `Предел средних, лицо B1 от 260 до 289 мм, ${gusset}`,
+        'Пакет на пределе средней оснастки.');
     }
     if (st.B1 >= 320 && b2Max <= 290) {
-      return pack('pill-info', 'Polytex оснастка Large',
-        `Large, лицо B1 от 320 мм, фальц B2 до 290 мм, фальц с допуском ${b2Max} мм`,
-        'Large - пакет садится на большую оснастку.');
+      return pack('pill-info', 'Polytex оснастка большие',
+        `Большие, лицо B1 от 320 мм, верхнего предела лица в этом классе нет, фальц B2 до 290 мм, ${gusset}`,
+        'Большие - пакет садится на большую оснастку.');
     }
     if (st.B1 >= 290 && st.B2 <= 200) {
       if (b2Max > 200) {
-        return pack('pill-warn', `Polytex оснастка Medium, фальц ${b2Max}`,
-          `Medium, номинальный фальц B2 до 200 мм, с допуском ${b2Max} мм, это больше 200 мм`,
-          'Medium - пакет садится на среднюю оснастку, но фальц с допуском шире предела.');
+        return pack('pill-warn', `Polytex оснастка средние, фальц ${FFS.formatNum(b2Max)}`,
+          `Средние, номинальный фальц B2 до 200 мм, ${gusset}, это больше 200 мм`,
+          'Средние - пакет садится на среднюю оснастку, но фальц с допуском шире предела.');
       }
-      return pack('pill-info', 'Polytex оснастка Medium',
-        `Medium, лицо B1 от 290 мм, фальц B2 до 200 мм, фальц с допуском ${b2Max} мм`,
-        'Medium - пакет садится на среднюю оснастку.');
+      return pack('pill-info', 'Polytex оснастка средние',
+        `Средние, лицо B1 от 290 мм, фальц B2 до 200 мм, ${gusset}`,
+        'Средние - пакет садится на среднюю оснастку.');
     }
     if (st.B1 >= 190 && st.B1 < 210 && b2Max <= 120) {
-      return pack('pill-warn', 'Polytex оснастка Small, предел',
-        'Предел Small, лицо B1 от 190 до 210 мм',
-        'Пакет на пределе малой оснастки Small.');
+      return pack('pill-warn', 'Polytex оснастка маленькие, предел',
+        `Предел маленьких, лицо B1 от 190 до 210 мм, ${gusset}`,
+        'Пакет на пределе малой оснастки.');
     }
-    return pack('pill-warn', 'Polytex оснастка вне Small, Medium и Large',
-      'Не входит в Small, Medium и Large. Оснастку нужно проверить отдельно.',
-      'Пакет не садится на Small, Medium и Large.');
+    return pack('pill-warn', 'Polytex оснастка вне маленьких, средних и больших',
+      `Не входит в маленькие, средние и большие. ${gusset}. В калькуляторе четвёртого класса нет, оснастку нужно спросить в цехе.`,
+      'Пакет не садится на маленькие, средние и большие.');
   };
 
   FFS.pushStripHits = function (rows, name, b, st, g, allowGusset = false) {
@@ -153,10 +156,13 @@
       }
     }
     if (b.left < g.s1L || b.right > g.s8) {
-      rows.push({ label: `${name} и кромка`, status: 'err', text: 'Заходит на кромку T1 или T2' });
+      const hitT1 = b.left < g.s1L;
+      const hitT2 = b.right > g.s8;
+      const which = hitT1 && hitT2 ? 'кромки T1 и T2' : hitT1 ? 'кромку T1' : 'кромку T2';
+      rows.push({ label: `${name} и кромка`, status: 'err', text: `Заходит на ${which}` });
     } else if (b.left < g.s1L + st.T2) {
       const ov = Math.round((g.s1L + st.T2 - b.left) * 10) / 10;
-      rows.push({ label: `${name} и подгиб T2`, status: 'warn', text: `Заходит под подгиб кромки T2 на ${ov} мм` });
+      rows.push({ label: `${name} и подгиб T2`, status: 'warn', text: `Заходит под подгиб кромки T2 (это поле T2) на ${ov} мм` });
     }
     for (const [nameOfSeam, x] of [['S1', g.seamS1], ['S2', g.seamS2], ['S3', g.seamS3]]) {
       if (st[nameOfSeam] && b.left < x && b.right > x) {
@@ -198,7 +204,7 @@
           rows.push({
             label: `Тиснение E${active[k].i + 1} и E${active[k + 1].i + 1}`,
             status: 'err',
-            text: `Перекрытие ${Math.round(active[k].b.right - active[k + 1].b.left)} мм`
+            text: `Перекрытие ${Math.round(active[k].b.right - active[k + 1].b.left)} мм, полосы заехали друг на друга и стоят рядом на полотне, не по номеру`
           });
         }
       }
@@ -211,7 +217,7 @@
           rows.push({
             label: `Тиснение E${a.i + 1} и E${b.i + 1} от оси лица`,
             status: Math.abs(delta) <= 2 ? 'ok' : 'err',
-            text: Math.abs(delta) <= 2 ? 'Совпадает' : `Сдвиг ${delta > 0 ? '+' : ''}${delta} мм`
+            text: Math.abs(delta) <= 2 ? 'Полосы лица и тыла совпадают' : `Сдвиг ${delta > 0 ? '+' : ''}${delta} мм от оси лица, середины B1. Минус - к кромке T1`
           });
         }
         if (n === 4) {
@@ -219,7 +225,7 @@
           const d24 = Math.round(((active[3].b.left - active[1].b.left) - g.halfPerim) * 10) / 10;
           const ok = Math.abs(d13) <= 2 && Math.abs(d24) <= 2;
           rows.push({
-            label: `Лицо и тыл, шаг ${g.halfPerim} мм`,
+            label: `Лицо и тыл, шаг B1+B2 ${g.halfPerim} мм`,
             status: ok ? 'ok' : 'err',
             text: ok ? 'Совпадают' : `Расхождение ${d13} и ${d24} мм`
           });
@@ -243,7 +249,7 @@
           if (st.P[j] === null) continue;
           const other = FFS.getStripBounds(st.P[j], st.perfW, pAlign);
           const overlap = Math.min(b.right, other.right) - Math.max(b.left, other.left);
-          if (overlap > 0.000001) rows.push({ label: `Перфорация P${i + 1} и P${j + 1}`, status: 'err', text: `Перекрытие ${FFS.formatNum(overlap)} мм` });
+          if (overlap > 0.000001) rows.push({ label: `Перфорация P${i + 1} и P${j + 1}`, status: 'err', text: `Перекрытие ${FFS.formatNum(overlap)} мм, полосы заехали друг на друга` });
         }
       });
 
@@ -255,7 +261,7 @@
           rows.push({
             label: `Перфорация P${i + 1} и P${j + 1} от оси лица`,
             status: Math.abs(delta) <= 2 ? 'ok' : (st.symMode !== 'off' ? 'err' : 'muted'),
-            text: Math.abs(delta) <= 2 ? 'Совпадает' : `Сдвиг ${delta > 0 ? '+' : ''}${delta} мм`
+            text: Math.abs(delta) <= 2 ? 'Полосы лица и тыла совпадают' : `Сдвиг ${delta > 0 ? '+' : ''}${delta} мм от оси лица, середины B1. Минус - к кромке T1`
           });
         }
       });
@@ -428,8 +434,8 @@
   // Outer lip T1 (8 mm, left edge, B3) closes second and sits outside it (-gap), so the
   // 8 mm edge covers the 32 mm edge.
   // Stage 2 (50..100%): tuck the M-gussets inward.
-  // «Зеркало (T1 справа)» reflects this profile in X after the formula. T1 lands on the
-  // right and the free edge of the outer lip points left, the same way the 2D drawing flips.
+  // Зеркало отражает профиль по X после формулы. Выключено - кромка T1 слева.
+  // Включено - T1 справа, свободный край внешнего клапана смотрит влево, как на чертеже.
   FFS.evalProfile = function (s, fold01, S, geometry) {
     const st = S || FFS.state;
     const g = geometry || FFS.getGeom(st);

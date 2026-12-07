@@ -23,13 +23,13 @@
   };
 
   let toastTimer = null;
-  FFS.showToast = function (msg) {
+  FFS.showToast = function (msg, holdMs) {
     const el = $('toast');
     if (!el) return;
     el.textContent = msg;
     el.classList.add('show');
     if (toastTimer) clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
+    toastTimer = setTimeout(() => el.classList.remove('show'), holdMs || 2600);
   };
 
   FFS.renderPresetSelect = function () {
@@ -47,12 +47,16 @@
     FFS.savedPresets.forEach(p => {
       const opt = document.createElement('option');
       opt.value = p.id;
-      opt.textContent = `${p.name} (${p.data.B}×${p.data.A})`;
+      opt.textContent = `${p.name}, ширина ${p.data.B} × длина ${p.data.A}`;
       sel.appendChild(opt);
     });
 
     sel.value = FFS.ui.activePresetId || '';
-    if (delBtn) delBtn.disabled = !FFS.ui.activePresetId;
+    if (delBtn) {
+      delBtn.disabled = !FFS.ui.activePresetId;
+      const current = FFS.getPresetById(FFS.ui.activePresetId);
+      delBtn.title = current ? `Удалить заказ ${current.name}` : 'Сначала выберите заказ в списке. Без выбора кнопка ничего не удаляет.';
+    }
   };
 
   FFS.loadDefaultTemplate = function () {
@@ -118,7 +122,7 @@
     const base = current?.name || $('order-name').textContent;
     saveCopy = copy;
     $('preset-modal-title').textContent = copy ? 'Сохранить как новый заказ' : 'Сохранить заказ';
-    inp.value = copy ? base.slice(0, 72) + ' (копия)' : (current?.name || `FFS ${S.B}×${S.A}`);
+    inp.value = copy ? base.slice(0, 72) + ' (копия)' : (current?.name || `FFS, ширина ${S.B}, длина ${S.A}`);
     updateSaveModalHint();
     modal.classList.add('open');
     modal.setAttribute('aria-hidden', 'false');
@@ -191,6 +195,62 @@
     }
   };
 
+  function colorCaption(hex) {
+    const value = String(hex || '').toLowerCase();
+    if (value === '#000000') return 'чёрный #000000';
+    if (value === '#ffffff') return 'белый #ffffff';
+    return value || 'цвет';
+  }
+
+  function setFieldsOff(ids, off) {
+    ids.forEach(id => {
+      const node = $(id);
+      if (node) node.disabled = !!off;
+    });
+  }
+
+  FFS.applySideLabels = function (S) {
+    const st = S || FFS.state;
+    const net = Math.max(0, st.B3 - st.T1);
+    const b3 = $('lbl-B3');
+    if (b3) {
+      b3.textContent = st.t1InB3
+        ? `B3 · в поле ${FFS.formatNum(st.B3)} мм с кромкой T1, клапан ${FFS.formatNum(net)} мм`
+        : 'B3 · Внешний клапан, без кромки T1';
+    }
+    const measureOff = $('measure-off');
+    const measureOn = $('measure-on');
+    if (measureOff) measureOff.textContent = `Галочка «T1 входит в B3» снята. Поле B3 ${FFS.formatNum(st.B3)} мм - клапан от границы кромки T1. Кромка T1 ${FFS.formatNum(st.T1)} мм в это поле не входит.`;
+    if (measureOn) measureOn.textContent = `Галочка «T1 входит в B3» включена. Поле B3 ${FFS.formatNum(st.B3)} мм меряется от края полотна и включает кромку T1 ${FFS.formatNum(st.T1)} мм. Клапан без кромки ${FFS.formatNum(net)} мм.`;
+    const mirrorText = $('txt-mirror2d');
+    if (mirrorText) mirrorText.textContent = st.mirror2d ? 'Зеркало, кромка T1 справа' : 'Зеркало, кромка T1 слева';
+    const mirrorLabel = $('lbl-mirror2d');
+    if (mirrorLabel) {
+      mirrorLabel.title = st.mirror2d
+        ? 'Сейчас чертёж зеркальный, кромка T1 справа. Снимите галочку, чтобы вернуть кромку T1 слева.'
+        : 'Сейчас кромка T1 слева. Включите, чтобы отразить чертёж, и кромка T1 будет справа.';
+    }
+    const artText = $('txt-omFlipX');
+    if (artText) artText.textContent = st.omFlipX ? 'Макет зеркальный, кромка T1 справа' : 'Макет, кромка T1 слева';
+    const artLabel = $('lbl-omFlipX');
+    if (artLabel) {
+      artLabel.title = st.omFlipX
+        ? 'Сейчас картинка макета зеркальная, кромка T1 справа. Это не зеркало чертежа.'
+        : 'Сейчас на макете кромка T1 слева. Включите, если на картинке кромка T1 справа. Это не зеркало чертежа.';
+    }
+    const colorLabel = $('pm-color-name');
+    if (colorLabel) colorLabel.textContent = colorCaption(st.pmColor);
+    setFieldsOff(['in-topSeal', 'in-botSeal', 'in-deadZone'], !st.transOn);
+    setFieldsOff(['in-embW', 'in-embAlign', 'in-E1', 'in-E2', 'in-E3', 'in-E4', 'in-E5'], !st.embOn);
+    setFieldsOff(['in-perfAllowGusset', 'in-perfW', 'in-perfAlign', 'in-P1', 'in-P2', 'in-P3', 'in-P4'], !st.perfOn);
+    setFieldsOff(['in-C1', 'in-D1', 'in-cutExtPat'], !st.cutExtOn);
+    setFieldsOff(['in-C2', 'in-D2', 'in-cutIntPat'], !st.cutIntOn);
+    setFieldsOff(['in-F', 'in-G'], !st.fgOn);
+    setFieldsOff(['in-pmW', 'in-pmH', 'in-pmX', 'in-pmY', 'in-pmColor'], !st.pmOn);
+    setFieldsOff(['in-S2off'], !st.S2);
+    setFieldsOff(['in-S3off'], !st.S3);
+  };
+
   FFS.syncStateToInputs = function () {
     const S = FFS.state;
     $('in-A').value = FFS.formatNum(S.A);
@@ -201,14 +261,14 @@
     $('in-B4').disabled = !!S.autoB4;
     $('in-B1').value = FFS.formatNum(S.B1);
     $('in-B2').value = FFS.formatNum(S.B2);
-    $('in-B2tolM').value = FFS.formatNum(S.B2tolM);
+    $('in-B2tolM').value = FFS.formatNum(Math.abs(S.B2tolM));
     $('in-B2tolP').value = FFS.formatNum(S.B2tolP);
     $('in-B3').value = FFS.formatNum(S.B3);
     $('in-B4').value = FFS.formatNum(S.B4);
     $('in-T1').value = FFS.formatNum(S.T1);
     $('in-T2').value = FFS.formatNum(S.T2);
     $('in-t1InB3').checked = S.t1InB3;
-    $('lbl-B3').textContent = S.t1InB3 ? `B3 · внешний клапан, кромка T1 внутри, без кромки ${Math.max(0, S.B3 - S.T1)} мм` : 'B3 · Внешний клапан';
+    FFS.applySideLabels(S);
 
     $('in-symMode').value = S.symMode;
     $('in-symMargin').value = FFS.formatNum(S.symMargin);
@@ -308,7 +368,7 @@
   FFS.updateFoldUI = function () {
     const txt = Math.round(FFS.ui.foldPct) + '%';
     $('fold-label').textContent = txt;
-    $('xz-pct').textContent = txt;
+    $('xz-pct').textContent = 'тот же ' + txt;
     $('in-fold').value = FFS.ui.foldPct;
   };
 
@@ -319,35 +379,41 @@
     const rows = [];
 
     const bb = $('badge-balance');
-    bb.title = 'Сумма участков полотна и ширина B';
+    bb.title = 'Сверка суммы участков с шириной B. Это не допуск мешка в работу.';
     if (Math.abs(diff) < 0.5) {
       bb.className = 'pill pill-ok';
-      bb.textContent = `✓ B сходится: ${FFS.formatNum(S.B)} мм`;
+      bb.textContent = `✓ B сходится с суммой участков: ${FFS.formatNum(S.B)} мм`;
     } else {
       bb.className = 'pill pill-err';
-      bb.textContent = `⚠ B не сходится: ${diff > 0 ? '+' : ''}${diff} мм`;
+      const signed = `${diff > 0 ? '+' : ''}${FFS.formatNum(diff)}`;
+      const side = diff < 0 ? 'полотно короче суммы' : 'полотно длиннее суммы';
+      bb.textContent = `⚠ B не сходится: ${signed} мм, ${side}`;
+      const advice = S.autoB4
+        ? 'Авто клапана B4 включено, нехватка или лишек остаются в клапане B4.'
+        : 'Проверьте B или включите авто ширины B.';
       rows.push({
         label: 'Ширина полотна B', status: 'err', field: 'B',
-        text: `Сумма участков ${FFS.formatNum(g.sumB)} мм, ширина полотна ${FFS.formatNum(S.B)} мм. Проверьте B или включите Авто.`
+        text: `${side}: сумма участков ${FFS.formatNum(g.sumB)} мм, ширина B ${FFS.formatNum(S.B)} мм. ${advice}`
       });
     }
 
     const bBack = $('badge-back');
-    bBack.title = 'Закрытие тыла клапанами и вход фальцев в лицо';
+    bBack.title = 'Две сверки: тыл закрывается клапанами B3 и B4, фальцы B2 входят в лицо B1. Нахлёст сам по себе не ошибка.';
     const warn3d = $('warn-3d');
     const errs3d = [];
 
     if (S.B4 < 0) {
-      errs3d.push(`Не хватает ширины полотна. Внутренний клапан B4 получается ${FFS.formatNum(S.B4)} мм.`);
-      rows.push({ label: 'Внутренний клапан B4', status: 'err', field: 'B', text: `Не хватает ${FFS.formatNum(-S.B4)} мм полотна. Проверьте B и ширину участков.` });
+      errs3d.push(`Не хватает ширины полотна. Внутренний клапан B4 получается ${FFS.formatNum(S.B4)} мм: это не ширина клапана, а нехватка полотна. Зазор тыла от этого больше.`);
+      rows.push({ label: 'Внутренний клапан B4', status: 'err', field: 'B', text: `Не хватает ${FFS.formatNum(-S.B4)} мм полотна. Класс оснастки при этом считается отдельно. Проверьте B и ширину участков.` });
     }
     if (S.B2 >= S.B1) {
       errs3d.push(`Фальц B2 ${FFS.formatNum(S.B2)} мм не входит в лицо B1 ${FFS.formatNum(S.B1)} мм.`);
       rows.push({ label: 'Глубина фальца B2', status: 'err', field: 'B2', text: 'Фальц не помещается по ширине лица. Уменьшите B2 или проверьте B1.' });
     }
+    const backGap = Math.round(Math.abs(g.backOverlap) * 10) / 10;
     if (g.backOverlap < -0.5) {
-      errs3d.push(`Тыл не закрывается. Между клапанами зазор ${FFS.formatNum(-g.backOverlap)} мм.`);
-      rows.push({ label: 'Тыл пакета', status: 'err', field: 'B3', text: `Между клапанами зазор ${FFS.formatNum(-g.backOverlap)} мм. Проверьте внешний клапан B3 и внутренний клапан B4.` });
+      errs3d.push(`Тыл не закрывается. Между клапанами зазор ${FFS.formatNum(backGap)} мм.`);
+      rows.push({ label: 'Тыл пакета', status: 'err', field: 'B3', text: `Между клапанами зазор ${FFS.formatNum(backGap)} мм. Проверьте внешний клапан B3 и внутренний клапан B4.` });
     }
     if (g.b3Net > S.B1) {
       errs3d.push(`Внешний клапан B3 ${FFS.formatNum(g.b3Net)} мм шире лица B1 ${FFS.formatNum(S.B1)} мм.`);
@@ -364,18 +430,39 @@
       const field = name === 'S2' ? 'S2off' : name === 'S3' ? 'S3off' : 'S1';
       rows.push({ label: `Продольный шов ${name}`, status: 'err', text, field });
     }
+    if (S.S1 && S.S2 && Math.abs(g.seamS2 - g.seamS1) < 0.5 && g.seamS1 >= 0 && g.seamS1 <= S.B) {
+      rows.push({ label: 'Швы S1 и S2', status: 'warn', field: 'S2off', text: `Оба на ${FFS.formatNum(g.seamS1)} мм от края T1. Сдвиг S2 сейчас ${FFS.formatNum(S.S2off)} мм, швы лежат друг на друге.` });
+    }
+    if (S.S1 && S.S3 && g.channel) {
+      if (g.channel.width < 0.5) {
+        rows.push({ label: 'Зазор швов S1-S3', status: 'warn', field: 'S3off', text: `Зазор ${FFS.formatNum(g.channel.width)} мм: швы S1 и S3 лежат друг на друге.` });
+      } else {
+        rows.push({ label: 'Зазор швов S1-S3', status: 'ok', field: 'S3off', text: `Зазор ${FFS.formatNum(g.channel.width)} мм между центрами швов. Это не ошибка ширины B. Годный ли зазор для цеха, калькулятор не решает.` });
+      }
+    }
+    const channelNote = g.channel ? ` Зазор S1-S3: ${FFS.formatNum(g.channel.width)} мм` : '';
     if (errs3d.length) {
       bBack.className = 'pill pill-err';
-      bBack.textContent = S.B4 < 0 ? `⚠ Клапан B4: ${FFS.formatNum(S.B4)} мм` : (S.B2 >= S.B1 ? '⚠ Фальц шире лица' : (g.backOverlap < 0 ? `⚠ Разрыв тыла ${Math.abs(Math.round(g.backOverlap))} мм` : (g.seamErrors.length ? '⚠ Шов за полотном' : '⚠ Клапан шире лица')));
+      const main = S.B4 < 0
+        ? `⚠ Клапан B4: ${FFS.formatNum(S.B4)} мм, полотна не хватает`
+        : (S.B2 >= S.B1
+          ? '⚠ Фальц B2 шире лица B1'
+          : (g.backOverlap < 0
+            ? `⚠ Разрыв тыла ${FFS.formatNum(backGap)} мм, клапаны не сходятся`
+            : (g.seamErrors.length ? '⚠ Шов за полотном, он считается от края T1' : '⚠ Клапан шире лица B1')));
+      bBack.textContent = main + channelNote;
       warn3d.innerHTML = errs3d.join('<br>');
       warn3d.style.display = 'block';
     } else if (g.channel || g.backOverlap > 0.5) {
       bBack.className = 'pill pill-info';
-      bBack.textContent = g.channel ? `Зазор S1-S3: ${FFS.formatNum(g.channel.width)} мм` : `Нахлёст клапанов: ${FFS.formatNum(g.backOverlap)} мм`;
+      const backNote = g.backOverlap > 0.5
+        ? `Нахлёст клапанов B3 и B4: ${FFS.formatNum(g.backOverlap)} мм, это не ошибка`
+        : 'Тыл сходится с клапанами, фальцы с лицом';
+      bBack.textContent = backNote + channelNote;
       warn3d.style.display = 'none';
     } else {
       bBack.className = 'pill pill-ok';
-      bBack.textContent = '✓ Тыл и фальцы сходятся';
+      bBack.textContent = '✓ Тыл сходится с клапанами, фальцы сходятся с лицом';
       warn3d.style.display = 'none';
     }
 
@@ -388,23 +475,29 @@
     if (toolingHint && !toolingHint.hidden) toolingHint.textContent = tl.hint;
     if (tl.cls === 'pill-warn') rows.push({ label: 'Оснастка Polytex', status: 'warn', text: tl.detail, field: 'B2' });
 
-    const valveLine = `Внешний клапан: <b>${FFS.formatNum(g.b3Net)} мм</b>` +
-      (S.t1InB3 ? ' (кромка T1 входит в B3)' : '') +
+    const valveLine = (S.t1InB3
+      ? `Внешний клапан без кромки: <b>${FFS.formatNum(g.b3Net)} мм</b>. В поле B3 <b>${FFS.formatNum(S.B3)} мм</b>, из них кромка T1 <b>${FFS.formatNum(S.T1)} мм</b>`
+      : `Внешний клапан B3: <b>${FFS.formatNum(g.b3Net)} мм</b>, кромка T1 <b>${FFS.formatNum(S.T1)} мм</b> в него не входит`) +
       `. Внутренний клапан B4: <b>${FFS.formatNum(S.B4)} мм</b>` +
-      (S.autoB4 ? ' (считается сам)' : '');
-    const seamLine = [`Продольный шов S1: <b>${FFS.formatNum(g.seamS1)} мм</b>`];
-    if (S.S2) seamLine.push(`Продольный шов S2: <b>${FFS.formatNum(g.seamS2)} мм</b>`);
-    if (S.S3) seamLine.push(`Продольный шов S3: <b>${FFS.formatNum(g.seamS3)} мм</b>`);
-    if (g.channel) seamLine.push(`Зазор швов S1-S3: <b>${FFS.formatNum(g.channel.width)} мм</b>`);
+      (S.autoB4 ? (S.B4 < 0 ? ' (считается из остатка ширины, минус значит полотна не хватает)' : ' (считается из остатка ширины)') : '');
+    const seamBits = [`шов S1 <b>${FFS.formatNum(g.seamS1)} мм</b>`];
+    if (S.S2) seamBits.push(`шов S2 <b>${FFS.formatNum(g.seamS2)} мм</b>`);
+    if (S.S3) seamBits.push(`шов S3 <b>${FFS.formatNum(g.seamS3)} мм</b>`);
+    let seamLine = `От наружного края кромки T1: ${seamBits.join(', ')}. Линия S1 не едет за шириной B, она считается от этого края`;
+    if (g.channel) seamLine += `. Зазор швов S1-S3: <b>${FFS.formatNum(g.channel.width)} мм</b>`;
+    const schemeLine = S.scheme === 'A2'
+      ? 'Ориентация A2, печать перевёрнута на 180°. На чертеже и на рукаве это поворот подписи, не отдельная краска заказа.'
+      : 'Ориентация A1, печать прямо. На чертеже и на рукаве надпись ЛИЦО - подпись программы, не краска заказа.';
     const summaryLines = [
-      `Сумма участков полотна: <b>${FFS.formatNum(g.sumB)} мм</b> (ширина B = ${FFS.formatNum(S.B)} мм)`,
-      `Ось лица B1: <b>${g.xCenter.toFixed(1)} мм</b>. Лицо на полотне от <b>${FFS.formatNum(g.s4)}</b> до <b>${FFS.formatNum(g.s5)} мм</b>`,
+      `Сумма участков полотна: <b>${FFS.formatNum(g.sumB)} мм</b> (ширина B = ${FFS.formatNum(S.B)} мм${S.autoB ? ', считается как сумма участков' : ''}${S.autoB4 ? ', лишняя и недостающая ширина уходит в клапан B4' : ''})`,
+      `Ось лица <b>${g.xCenter.toFixed(1)} мм</b> - середина лица на полотне, это не ширина поля B1 <b>${FFS.formatNum(S.B1)} мм</b>. Лицо на полотне от <b>${FFS.formatNum(g.s4)}</b> до <b>${FFS.formatNum(g.s5)} мм</b>`,
       valveLine,
-      seamLine.join('. ')
+      seamLine,
+      `${S.mirror2d ? 'Кромка T1 на чертеже справа, чертёж зеркальный.' : 'Кромка T1 на чертеже слева.'} ${schemeLine}`
     ];
     if (S.transOn) {
       const tr = FFS.getTransverseGeom(S);
-      summaryLines.push(`Чистая высота шага A: <b>${FFS.formatNum(tr.effA)} мм</b> (поперечные швы ${FFS.formatNum(S.topSeal)} и ${FFS.formatNum(S.botSeal)} мм, мёртвая зона ±${FFS.formatNum(S.deadZone)} мм)`);
+      summaryLines.push(`Чистая высота шага <b>${FFS.formatNum(tr.effA)} мм</b>. Длина пакета A <b>${FFS.formatNum(S.A)} мм</b>, из неё швы ${FFS.formatNum(S.topSeal)} и ${FFS.formatNum(S.botSeal)} мм и мёртвая зона ${FFS.formatNum(S.deadZone)} мм внутрь от каждого шва.`);
     }
     summaryLines.push(`Пределы оснастки: <b>${tl.detail}</b>`);
     $('geo-summary').innerHTML = summaryLines.join('<br>');
@@ -439,11 +532,14 @@
 
       const el = ev.target;
       const srcId = el.id;
+      const optionalStrip = /^in-[EP][1-5]$/.test(srcId);
+      const rawEmpty = el.inputMode === 'decimal' && !optionalStrip && el.value.trim() === '';
       if (el.inputMode === 'decimal' && el.value.trim() && !Number.isFinite(FFS.parseLocaleNumber(el.value))) {
         el.setAttribute('aria-invalid', 'true');
         if (!isBlur) return;
-        FFS.showToast('Ошибка ввода числа. Восстановлено предыдущее значение.');
-        el.value = el.dataset.original ?? '';
+        const restored = el.dataset.original ?? '';
+        el.value = restored;
+        FFS.showToast(`Ошибка ввода числа. Возвращено ${restored}.`);
       }
       el.removeAttribute('aria-invalid');
       let autoB = $('in-autoB').checked;
@@ -472,7 +568,6 @@
       S.T1 = readNum('in-T1', 'T1', 0, 150);
       S.T2 = readNum('in-T2', 'T2', 0, 150);
       S.B3 = readNum('in-B3', 'B3', S.t1InB3 ? S.T1 + 10 : 10, 1200);
-      $('lbl-B3').textContent = S.t1InB3 ? `B3 · внешний клапан, кромка T1 внутри, без кромки ${Math.max(0, S.B3 - S.T1)} мм` : 'B3 · Внешний клапан';
 
       if (S.autoB4) {
         S.B = readNum('in-B', 'B', 200, 3000);
@@ -549,6 +644,17 @@
       S.omCropT = cropTB[0]; S.omCropB = cropTB[1];
 
       if (isBlur) FFS.syncStateToInputs();
+      else FFS.applySideLabels(S);
+      if (isBlur && rawEmpty) {
+        const now = Date.now();
+        if (FFS.ui.emptyRestoreId !== el.id || now - (FFS.ui.emptyRestoreAt || 0) > 500) {
+          FFS.ui.emptyRestoreId = el.id;
+          FFS.ui.emptyRestoreAt = now;
+          const label = document.querySelector(`label[for="${el.id}"]`);
+          const name = label ? label.textContent.replace(/\s+/g, ' ').trim() : el.id;
+          FFS.showToast(`Пустое поле ${name}. Возвращено ${el.value}.`, 8000);
+        }
+      }
       const scaleChanged = Math.abs(Math.max(S.A, S.B) - prevMaxDim) > 40;
       FFS.updateAll(scaleChanged);
     };
@@ -575,7 +681,7 @@
     });
 
     $('preset-select').addEventListener('change', e => {
-      if (FFS.confirmOrderChange()) FFS.applySavedPreset(e.target.value);
+      if (FFS.confirmOrderChange('open')) FFS.applySavedPreset(e.target.value);
       else FFS.renderPresetSelect();
     });
 

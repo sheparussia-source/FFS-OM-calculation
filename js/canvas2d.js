@@ -445,7 +445,7 @@
       ctx2d.fillStyle = '#dc2626';
       ctx2d.font = '700 9.5px monospace';
       ctx2d.textAlign = 'center';
-      ctx2d.fillText('стык S1', sx0, oy - 12);
+      ctx2d.fillText('пара S1', sx0, oy - 12);
       ctx2d.restore();
     }
 
@@ -521,7 +521,7 @@
     const dimY2 = oy + webH + 70;
     const bEdge1 = x2p(0);
     const bEdge2 = x2p(S.B);
-    drawDimH(Math.min(bEdge1, bEdge2), Math.max(bEdge1, bEdge2), dimY2, dimY2, `B = ${FFS.formatNum(S.B)} мм${S.mirror2d ? ' (T1 справа)' : ''}`, activeDimension === 'B' ? '#1d4ed8' : '#2563eb', 'B', FFS.formatNum(S.B));
+    drawDimH(Math.min(bEdge1, bEdge2), Math.max(bEdge1, bEdge2), dimY2, dimY2, `B = ${FFS.formatNum(S.B)} мм (T1 ${S.mirror2d ? 'справа' : 'слева'})`, activeDimension === 'B' ? '#1d4ed8' : '#2563eb', 'B', FFS.formatNum(S.B));
 
     // Right Height A Dimension Line (offset past max(webW, sumB) so manual B < sumB never collides)
     const rightMostPx = Math.max(ox + webW, x2p(0), x2p(g.sumB));

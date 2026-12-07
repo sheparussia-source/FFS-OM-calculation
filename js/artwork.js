@@ -66,7 +66,12 @@
     const ratioEl = $('om-ratio-info');
 
     if (dz) dz.classList.toggle('loaded', loaded);
-    if (cropBtn) cropBtn.disabled = !loaded;
+    if (cropBtn) {
+      cropBtn.disabled = !loaded;
+      cropBtn.title = loaded
+        ? 'Рамка на картинке отметит, где на файле лежит полотно'
+        : 'Сначала загрузите макет. Кнопка отметит полотно на картинке, без файла выделять нечего';
+    }
     if (clrBtn) clrBtn.disabled = !loaded;
     if (quickBtn) {
       quickBtn.textContent = loaded ? 'Заменить макет' : 'Макет';
@@ -81,10 +86,10 @@
         const bagRatio = FFS.state.B / Math.max(1, FFS.state.A);
         const diffPct = FFS.artworkProportionDeviation(FFS.state);
         const status = diffPct <= 3.5
-          ? `<span style="color:#166534;font-weight:700;">Совпадает, расхождение ${diffPct.toFixed(1)}%</span>`
-          : `<span style="color:#92400e;font-weight:700;">Расхождение ${diffPct.toFixed(1)}%, проверьте обрезку</span>`;
+          ? `<span style="color:#166534;font-weight:700;">Совпадает: расхождение ${diffPct.toFixed(1)}% не больше 3.5%</span>`
+          : `<span style="color:#92400e;font-weight:700;">Расхождение ${diffPct.toFixed(1)}% больше 3.5%, проверьте обрезку</span>`;
         ratioEl.innerHTML =
-          `Пропорция макета <b>${imgRatio.toFixed(3)}</b>, полотно B/A <b>${bagRatio.toFixed(3)}</b><br>` +
+          `Пропорция макета (ширина файла / высота файла) <b>${imgRatio.toFixed(3)}</b>, полотно B/A (ширина / длина) <b>${bagRatio.toFixed(3)}</b><br>` +
           status;
       }
     } else {
@@ -354,14 +359,15 @@
   // Сдвиг до 3 мм ещё считается продолжением рисунка. Цвета сравниваются отдельно.
   FFS.describeSeamArtwork = function (colorsMatch, shiftMm, uniform) {
     const result = (status, text) => [{ label: 'Стык рисунка на шве S1', status, text }];
+    const pair = ' Сравниваются цвет у наружного края T1 и цвет у линии S1, это одна пара шва, не второй шов.';
     const shift = Math.abs(Number(shiftMm) || 0);
     if (colorsMatch && shift <= 3) {
       return uniform
-        ? result('ok', 'Однотонные участки на стыке совпадают')
-        : result('ok', 'Рисунок на шве S1 продолжается');
+        ? result('ok', 'Однотонные края у шва S1 совпадают.' + pair)
+        : result('ok', 'Рисунок на шве S1 продолжается.' + pair);
     }
-    if (colorsMatch) return result('warn', `Рисунок на шве S1 смещён на ${shift} мм`);
-    return result('warn', 'Цвет или рисунок на шве S1 не совпадает');
+    if (colorsMatch) return result('warn', `Рисунок на шве S1 смещён на ${shift} мм.` + pair);
+    return result('warn', 'Цвет или рисунок на шве S1 не совпадает.' + pair);
   };
 
   FFS.analyzeSeamArtwork = function (st = FFS.state) {

@@ -122,8 +122,9 @@ test('the drawn web is the larger of ordered B and the segment sum', () => {
 test('a seam-artwork shift within 3 mm still counts as a continuation', () => {
   const row = (colors, shift, uniform) => F.describeSeamArtwork(colors, shift, uniform)[0];
   assert.equal(row(true, 0, false).status, 'ok');
-  assert.equal(row(true, 2, false).text, 'Рисунок на шве S1 продолжается');
-  assert.equal(row(true, -3, true).text, 'Однотонные участки на стыке совпадают');
+  assert.match(row(true, 2, false).text, /Рисунок на шве S1 продолжается/);
+  assert.match(row(true, -3, true).text, /Однотонные края у шва S1 совпадают/);
+  assert.match(row(true, 0, true).text, /одна пара шва/);
   assert.equal(row(true, 4, false).status, 'warn');
   assert.match(row(true, 4, false).text, /смещён на 4 мм/);
   assert.match(row(false, 2, false).text, /не совпадает/);
@@ -183,36 +184,53 @@ test('Polytex ski class follows the Small, Medium and Large table', () => {
     assert.doesNotMatch(`${row.text} ${row.detail} ${row.hint}`, /больше Medium/);
   };
 
+  const gusset = (b2, plus, minus) => `фальц с допуском ${b2 + plus} мм - это B2 ${b2} мм плюс допуск ${plus} мм, минус допуска ${minus} мм`;
+
   const large = ski({ B1: 320, B2: 250 });
   assert.equal(large.cls, 'pill-info');
-  assert.equal(large.text, 'Polytex оснастка Large');
-  assert.equal(large.detail, 'Large, лицо B1 от 320 мм, фальц B2 до 290 мм, фальц с допуском 250 мм');
+  assert.equal(large.text, 'Polytex оснастка большие');
+  assert.equal(large.detail, `Большие, лицо B1 от 320 мм, верхнего предела лица в этом классе нет, фальц B2 до 290 мм, ${gusset(250, 0, 0)}`);
   mentionsTable(large);
 
   const medium = ski({ B1: 300, B2: 126 });
   assert.equal(medium.cls, 'pill-info');
-  assert.equal(medium.text, 'Polytex оснастка Medium');
-  assert.equal(medium.detail, 'Medium, лицо B1 от 290 мм, фальц B2 до 200 мм, фальц с допуском 126 мм');
+  assert.equal(medium.text, 'Polytex оснастка средние');
+  assert.equal(medium.detail, `Средние, лицо B1 от 290 мм, фальц B2 до 200 мм, ${gusset(126, 0, 0)}`);
   mentionsTable(medium);
 
   const small = ski({ B1: 250, B2: 100 });
   assert.equal(small.cls, 'pill-info');
-  assert.equal(small.text, 'Polytex оснастка Small');
+  assert.equal(small.text, 'Polytex оснастка маленькие');
+  assert.match(small.detail, new RegExp(gusset(100, 0, 0)));
   mentionsTable(small);
 
   const outside = ski({ B1: 320, B2: 300 });
   assert.equal(outside.cls, 'pill-warn');
-  assert.equal(outside.text, 'Polytex оснастка вне Small, Medium и Large');
-  assert.equal(outside.detail, 'Не входит в Small, Medium и Large. Оснастку нужно проверить отдельно.');
+  assert.equal(outside.text, 'Polytex оснастка вне маленьких, средних и больших');
+  assert.match(outside.detail, /четвёртого класса нет/);
+  assert.match(outside.detail, new RegExp(gusset(300, 0, 0)));
   mentionsTable(outside);
 
-  assert.equal(ski({ B1: 320, B2: 150 }).text, 'Polytex оснастка Large');
-  assert.equal(ski({ B1: 320, B2: 280, B2tolP: 10 }).text, 'Polytex оснастка Large');
+  assert.equal(ski({ B1: 320, B2: 150 }).text, 'Polytex оснастка большие');
+  assert.equal(ski({ B1: 320, B2: 280, B2tolP: 10 }).text, 'Polytex оснастка большие');
   assert.equal(ski({ B1: 320, B2: 280, B2tolP: 11 }).cls, 'pill-warn');
-  assert.equal(ski({ B1: 289.4, B2: 100 }).text, 'Polytex оснастка Small');
-  assert.equal(ski({ B1: 290, B2: 126 }).text, 'Polytex оснастка Medium');
-  assert.equal(ski({ B1: 270, B2: 150 }).text, 'Polytex оснастка Medium, предел');
-  assert.equal(ski({ B1: 200, B2: 100 }).text, 'Polytex оснастка Small, предел');
+  assert.equal(ski({ B1: 289.4, B2: 100 }).text, 'Polytex оснастка маленькие');
+  assert.equal(ski({ B1: 290, B2: 126 }).text, 'Polytex оснастка средние');
+  assert.equal(ski({ B1: 270, B2: 150 }).text, 'Polytex оснастка средние, предел');
+  assert.equal(ski({ B1: 200, B2: 100 }).text, 'Polytex оснастка маленькие, предел');
+});
+
+test('nozzle reference and unchecked rows stay out of the issue count', () => {
+  require('../js/orders.js');
+  const quiet = [
+    { status: 'muted', label: 'Шаг форсунок' },
+    { status: 'pending', label: 'Стык рисунка на шве S1' },
+    { status: 'ok', label: 'Зазор швов S1-S3' }
+  ];
+  assert.equal(F.orderCheckStatus(quiet).count, 0);
+  assert.equal(F.orderCheckStatus(quiet).text, 'Размеры сходятся');
+  assert.equal(F.orderCheckStatus([...quiet, { status: 'warn' }]).count, 1);
+  assert.equal(F.orderCheckStatus([...quiet, { status: 'err' }, { status: 'err' }, { status: 'warn' }, { status: 'muted' }]).count, 2);
 });
 
 test('1020 and 1030 mm webs fold without crossing at every quarter percent', () => {
