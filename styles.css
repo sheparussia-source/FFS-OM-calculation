@@ -864,6 +864,8 @@ input[aria-invalid="true"] { outline: 2px solid #dc2626; }
 .field-label-row .auto-chk { display: inline-flex; gap: 3px; white-space: nowrap; }
 .mt-7 { margin-top: 7px; }
 .seam-note { margin: 0 0 7px; line-height: 1.45; color: #475569; }
+.product-mode { display: flex; flex-wrap: wrap; gap: 14px; margin: 0 0 8px; }
+.channel-line { margin: 8px 0 0; line-height: 1.45; color: #1e293b; font-weight: 650; }
 #order-check-summary { display: inline-block; white-space: normal; }
 #sym-list { max-height: none; }
 #sym-list:empty { display: none; }

@@ -56,6 +56,36 @@
     return { channel, seamErrors, sumB, s1L, b3Net, b4Eff, s2, s4, s5, s7, s8, xCenter, halfPerim, backOverlap, seamS1, seamS2, seamS3 };
   };
 
+  // Режим продукта выставляет швы. Сдвиг S3, ноль как край B4, авто B и авто B4 не трогает.
+  FFS.applyProductMode = function (S, mode) {
+    const st = S || FFS.state;
+    st.productMode = mode === 'channel' ? 'channel' : 'one';
+    st.S1 = true;
+    st.S2 = false;
+    st.S3 = st.productMode === 'channel';
+    return st;
+  };
+
+  // Канал деаэрации - незапаянная полоса между S1 и S3 внутри нахлёста клапанов.
+  // Ширина 0 при двух швах - это не ошибка расчёта, воздушного зазора просто нет.
+  FFS.describeChannel = function (S, g) {
+    const st = S || FFS.state;
+    const geom = g || FFS.getGeom(st);
+    if (!(st.S1 && st.S3 && geom.channel)) return null;
+    const width = geom.channel.width;
+    const overlap = `Нахлёст клапанов ${FFS.formatNum(geom.backOverlap)} мм`;
+    const noAir = width < 0.5;
+    const channel = noAir
+      ? `Канал деаэрации S1-S3 ${FFS.formatNum(width)} мм, воздушного зазора нет`
+      : `Канал деаэрации S1-S3 ${FFS.formatNum(width)} мм`;
+    return {
+      status: noAir ? 'warn' : 'ok',
+      label: 'Канал деаэрации',
+      text: `${channel}. ${overlap}`,
+      width
+    };
+  };
+
   // Чертёж и 3D показывают всё полотно. Масштаб ОМ остаётся по заказанной ширине B.
   FFS.filmSpan = function (st, g) {
     const web = st || FFS.state;
@@ -170,7 +200,7 @@
       }
     }
     if (g.channel && b.left < g.channel.right && b.right > g.channel.left && g.channel.width > 0) {
-      rows.push({ label: `${name} и зазор швов S1-S3`, status: 'warn', text: 'Заходит в зазор швов S1-S3' });
+      rows.push({ label: `${name} и канал деаэрации`, status: 'warn', text: 'Заходит в канал деаэрации S1-S3' });
     }
   };
 

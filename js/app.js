@@ -278,6 +278,8 @@
     $('in-S1').checked = S.S1;
     $('in-S2').checked = S.S2;
     $('in-S3').checked = S.S3;
+    $('mode-one').checked = S.productMode !== 'channel';
+    $('mode-channel').checked = S.productMode === 'channel';
     $('in-S2off').value = FFS.formatNum(S.S2off);
     $('in-S3off').value = FFS.formatNum(S.S3off);
 
@@ -433,14 +435,15 @@
     if (S.S1 && S.S2 && Math.abs(g.seamS2 - g.seamS1) < 0.5 && g.seamS1 >= 0 && g.seamS1 <= S.B) {
       rows.push({ label: 'Швы S1 и S2', status: 'warn', field: 'S2off', text: `Оба на ${FFS.formatNum(g.seamS1)} мм от края T1. Сдвиг S2 сейчас ${FFS.formatNum(S.S2off)} мм, швы лежат друг на друге.` });
     }
-    if (S.S1 && S.S3 && g.channel) {
-      if (g.channel.width < 0.5) {
-        rows.push({ label: 'Зазор швов S1-S3', status: 'warn', field: 'S3off', text: `Зазор ${FFS.formatNum(g.channel.width)} мм: швы S1 и S3 лежат друг на друге.` });
-      } else {
-        rows.push({ label: 'Зазор швов S1-S3', status: 'ok', field: 'S3off', text: `Зазор ${FFS.formatNum(g.channel.width)} мм между центрами швов. Это не ошибка ширины B. Годный ли зазор для цеха, калькулятор не решает.` });
-      }
+    const channelInfo = FFS.describeChannel(S, g);
+    if (channelInfo) {
+      rows.push({ label: channelInfo.label, status: channelInfo.status, field: 'S3off', text: channelInfo.text });
     }
-    const channelNote = g.channel ? ` Зазор S1-S3: ${FFS.formatNum(g.channel.width)} мм` : '';
+    const channelNote = channelInfo
+      ? (channelInfo.width < 0.5
+        ? '. Канал деаэрации: воздушного зазора нет'
+        : `. Канал деаэрации: ${FFS.formatNum(channelInfo.width)} мм`)
+      : '';
     if (errs3d.length) {
       bBack.className = 'pill pill-err';
       const main = S.B4 < 0
@@ -483,8 +486,7 @@
     const seamBits = [`шов S1 <b>${FFS.formatNum(g.seamS1)} мм</b>`];
     if (S.S2) seamBits.push(`шов S2 <b>${FFS.formatNum(g.seamS2)} мм</b>`);
     if (S.S3) seamBits.push(`шов S3 <b>${FFS.formatNum(g.seamS3)} мм</b>`);
-    let seamLine = `От наружного края кромки T1: ${seamBits.join(', ')}. Линия S1 не едет за шириной B, она считается от этого края`;
-    if (g.channel) seamLine += `. Зазор швов S1-S3: <b>${FFS.formatNum(g.channel.width)} мм</b>`;
+    const seamLine = `От наружного края кромки T1: ${seamBits.join(', ')}. Линия S1 не едет за шириной B, она считается от этого края`;
     const schemeLine = S.scheme === 'A2'
       ? 'Ориентация A2, печать перевёрнута на 180°. На чертеже и на рукаве это поворот подписи, не отдельная краска заказа.'
       : 'Ориентация A1, печать прямо. На чертеже и на рукаве надпись ЛИЦО - подпись программы, не краска заказа.';
@@ -493,6 +495,7 @@
       `Ось лица <b>${g.xCenter.toFixed(1)} мм</b> - середина лица на полотне, это не ширина поля B1 <b>${FFS.formatNum(S.B1)} мм</b>. Лицо на полотне от <b>${FFS.formatNum(g.s4)}</b> до <b>${FFS.formatNum(g.s5)} мм</b>`,
       valveLine,
       seamLine,
+      ...(channelInfo ? [channelInfo.text] : []),
       `${S.mirror2d ? 'Кромка T1 на чертеже справа, чертёж зеркальный.' : 'Кромка T1 на чертеже слева.'} ${schemeLine}`
     ];
     if (S.transOn) {
@@ -501,6 +504,11 @@
     }
     summaryLines.push(`Пределы оснастки: <b>${tl.detail}</b>`);
     $('geo-summary').innerHTML = summaryLines.join('<br>');
+    const channelLine = $('channel-line');
+    if (channelLine) {
+      channelLine.hidden = !channelInfo;
+      channelLine.textContent = channelInfo ? channelInfo.text : '';
+    }
 
     const operations = FFS.analyzeEmbossingAndPerf(S).filter(row => row.label !== 'Продольный шов');
     const artwork = typeof FFS.analyzeSeamArtwork === 'function' ? FFS.analyzeSeamArtwork(S) : [];
@@ -587,11 +595,24 @@
       S.showZones = $('in-zones').checked;
       S.mirror2d = $('in-mirror2d').checked;
 
+      if (srcId === 'mode-one' || srcId === 'mode-channel') {
+        FFS.applyProductMode(S, el.value);
+        $('in-S1').checked = S.S1;
+        $('in-S2').checked = S.S2;
+        $('in-S3').checked = S.S3;
+      }
       S.S1 = $('in-S1').checked;
       S.S2 = $('in-S2').checked;
       S.S3 = $('in-S3').checked;
       S.S2off = readOffset('in-S2off', 'S2off');
       S.S3off = readOffset('in-S3off', 'S3off');
+      if (srcId === 'in-S1' || srcId === 'in-S2' || srcId === 'in-S3') {
+        S.productMode = S.S1 && S.S3 ? 'channel' : 'one';
+        $('mode-one').checked = S.productMode !== 'channel';
+        $('mode-channel').checked = S.productMode === 'channel';
+      } else {
+        S.productMode = $('mode-channel').checked ? 'channel' : 'one';
+      }
 
       S.embOn = $('in-embOn').checked;
       S.embW = readNum('in-embW', 'embW', 5, 200);

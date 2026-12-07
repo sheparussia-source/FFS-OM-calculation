@@ -80,7 +80,7 @@
   FFS.DEFAULT_STATE = {
     A: 700, B: 880, autoB: false, autoB4: true, B1: 300, B2: 120, B2tolM: -6, B2tolP: 6,
     B3: 150, B4: 150, T1: 8, T2: 32, t1InB3: false,
-    S1: true, S2: false, S3: false, S2off: 12, S3off: 0,
+    productMode: 'one', S1: true, S2: false, S3: false, S2off: 12, S3off: 0,
     symMode: 'face_back', symMargin: 15, showZones: true, mirror2d: false,
     embOn: false, embW: 62, embAlign: 'left', E: [null, null, null, null, null],
     perfOn: false, perfAllowGusset: false, perfW: 25, perfAlign: 'left', P: [null, null, null, null],
@@ -139,6 +139,10 @@
     if (!['left', 'center'].includes(base.embAlign)) base.embAlign = 'left';
     if (!['left', 'center'].includes(base.perfAlign)) base.perfAlign = 'left';
     if (!['A1', 'A2'].includes(base.scheme)) base.scheme = 'A1';
+    // Старый заказ без поля: два включённых шва S1 и S3 - это канал, иначе один шов.
+    // Сдвиги и авто B / авто B4 здесь не переписываются.
+    if (raw.productMode === 'channel' || raw.productMode === 'one') base.productMode = raw.productMode;
+    else base.productMode = base.S1 && base.S3 ? 'channel' : 'one';
 
     const optNum = v => {
       const n = FFS.parseLocaleNumber(v);
