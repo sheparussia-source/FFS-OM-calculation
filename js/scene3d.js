@@ -192,7 +192,9 @@
     }
 
     if (hasOm3D) {
-      // ОМ лежит на заказанной ширине B, хвост невязки его не растягивает.
+      // ОМ лежит на заказанной ширине B в координатах полотна (T1 у u = 0).
+      // Зеркало не переворачивает текстуру ещё раз: профиль отражает X, и рисунок
+      // уезжает вместе с кромкой, как XOR-отражение на 2D.
       const artW = TW * (S.B / filmB);
       FFS.drawArtworkOnCtx(g2, 0, 0, artW, TH, Boolean(S.omFlipX), Boolean(S.omRot180), (S.omOpacity3D ?? 100) / 100, S);
     }
@@ -216,6 +218,8 @@
       g2.translate(sx(gm.xCenter), TH / 2);
       if (S.scheme === 'A2') g2.rotate(Math.PI);
       g2.scale(pxPerMmX / pxPerMmY, 1);
+      // Надпись печётся в текстуру. Отражение сетки перевернёт её обратно.
+      if (S.mirror2d) g2.scale(-1, 1);
       g2.fillStyle = '#0f172a';
       g2.font = `800 ${Math.round(titleMm * pxPerMmY)}px sans-serif`;
       g2.textAlign = 'center';
@@ -384,7 +388,9 @@
           const b = a + 1;
           const d = vertOffset + (r + 1) * cols + c;
           const e = d + 1;
-          indices.push(a, b, d, b, e, d);
+          // Отражение X меняет обход треугольника. Обратный порядок держит нормаль к камере.
+          if (S.mirror2d) indices.push(a, d, b, b, d, e);
+          else indices.push(a, b, d, b, e, d);
         }
       }
       vertOffset += (rows + 1) * cols;

@@ -406,9 +406,17 @@
   // Outer lip T1 (8 mm, left edge, B3) closes second and sits outside it (-gap), so the
   // 8 mm edge covers the 32 mm edge.
   // Stage 2 (50..100%): tuck the M-gussets inward.
+  // «Зеркало (T1 справа)» reflects this profile in X after the formula. T1 lands on the
+  // right and the free edge of the outer lip points left, the same way the 2D drawing flips.
   FFS.evalProfile = function (s, fold01, S, geometry) {
     const st = S || FFS.state;
     const g = geometry || FFS.getGeom(st);
+    const point = unfoldProfile(s, fold01, st, g);
+    if (st.mirror2d) point.x = -point.x;
+    return point;
+  };
+
+  function unfoldProfile(s, fold01, st, g) {
     const p1Side = smoothstep(0.00, 0.24, fold01);
     const p1In   = smoothstep(0.16, 0.36, fold01);
     const p1Out  = smoothstep(0.36, 0.50, fold01);
@@ -476,7 +484,7 @@
       x: x0 - d * Math.cos(theta3Out),
       z: z0 - d * Math.sin(theta3Out) + outZ
     };
-  };
+  }
 
   // The profile is piecewise linear between these creases and the outer layer ramp.
   FFS.profileIntersection = function (st, g, fold) {

@@ -140,6 +140,40 @@ test('a seam-artwork shift within 3 mm still counts as a continuation', () => {
   F.artwork = { img: null, fileName: '', naturalW: 0, naturalH: 0 };
 });
 
+test('mirror puts T1 on the right and the closed 3D seam opens to the left', () => {
+  const off = order({ mirror2d: false });
+  const on = order({ mirror2d: true });
+  const gOff = F.getGeom(off);
+  const gOn = F.getGeom(on);
+  for (const sMm of [0, gOff.s2, gOff.s4, gOff.xCenter, gOff.s8, off.B]) {
+    for (const fold of [0, 0.5, 1]) {
+      const plain = F.evalProfile(sMm, fold, off, gOff);
+      const flipped = F.evalProfile(sMm, fold, on, gOn);
+      assert.ok(Math.abs(plain.x + flipped.x) < 1e-7 && Math.abs(plain.z - flipped.z) < 1e-7);
+    }
+  }
+
+  const t1 = F.evalProfile(0, 0, on, gOn);
+  const t2 = F.evalProfile(on.B, 0, on, gOn);
+  const t1Off = F.evalProfile(0, 0, off, gOff);
+  assert.ok(t1.x > 0 && t1.x > t2.x);
+  assert.ok(t1Off.x < 0);
+
+  const free = F.evalProfile(0, 1, on, gOn);
+  const root = F.evalProfile(gOn.s2, 1, on, gOn);
+  const freeOff = F.evalProfile(0, 1, off, gOff);
+  const rootOff = F.evalProfile(gOff.s2, 1, off, gOff);
+  assert.ok(free.x < root.x);
+  assert.ok(freeOff.x > rootOff.x);
+
+  for (const left of [0, 4, 8]) {
+    const outer = F.evalProfile(left, 1, on, gOn);
+    const inner = F.evalProfile(gOn.seamS1 - on.T1 + left, 1, on, gOn);
+    assert.ok(Math.abs(outer.x - inner.x) < 1e-7);
+    assert.ok(outer.z < inner.z);
+  }
+});
+
 test('1020 and 1030 mm webs fold without crossing at every quarter percent', () => {
   for (const B of [880, 1020, 1030]) {
     const s = order({ B }), g = F.getGeom(s);
