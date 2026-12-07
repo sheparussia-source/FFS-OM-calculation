@@ -290,8 +290,8 @@
         const st = FFS.getStripBounds(val, S.embW, S.embAlign);
         if (st.right < 0 || st.left > S.B) return;
         const r = rectX(st.left, st.right);
-        const hitF = FFS.stripHitsGusset(st, g) || st.left < 0 || st.right > S.B;
-        const badInk = FFS.EMBOSS_ERROR_INK;
+        const badInk = FFS.embossDrawInk(S, st, g);
+        const hitF = !!badInk;
 
         ctx2d.save();
         ctx2d.fillStyle = hitF ? badInk.fill : 'rgba(100,116,139,0.18)';
@@ -543,7 +543,9 @@
   };
 
   function drawCutMatrix2D(cx, cy, scale, pat, color, label) {
-    const { cols, rows } = FFS.parseMatrix(pat);
+    const parsed = FFS.parseMatrix(pat);
+    if (!parsed.ok || parsed.empty) return;
+    const { cols, rows } = parsed;
     const dx = 7 * scale, dy = 14 * scale, len = 9 * scale;
     const startX = cx - ((cols - 1) * dx) / 2;
     ctx2d.save();
@@ -753,7 +755,7 @@
         if (h.key === 'T1') { S.T1 = clamp(o.T1 + dxMm, 0, S.t1InB3 ? Math.min(150, S.B3 - 10) : 150); tipText = `Кромка T1 = ${S.T1} мм`; }
         else if (h.key === 'B3') { S.B3 = clamp(o.B3 + dxMm, S.t1InB3 ? S.T1 + 10 : 10, 1200); tipText = `Внешний клапан B3 = ${S.B3} мм`; }
         else if (h.key === 'B2L') { S.B2 = clamp(o.B2 + dxMm, 10, 600); tipText = `Фальц B2 = ${S.B2} мм`; }
-        else if (h.key === 'B2R') { S.B2 = clamp(o.B2 + Math.round(rawDx / 2), 10, 600); tipText = `Фальц B2 = ${S.B2} мм`; }
+        else if (h.key === 'B2R') { S.B2 = clamp(FFS.dragRightGusset(o.B2, rawDx), 10, 600); tipText = `Фальц B2 = ${FFS.formatNum(S.B2)} мм`; }
         else if (h.key === 'B1') { S.B1 = clamp(o.B1 + dxMm, 80, 1500); tipText = `Лицо B1 = ${S.B1} мм`; }
         else if (h.key === 'B4') {
           if (S.autoB4) {

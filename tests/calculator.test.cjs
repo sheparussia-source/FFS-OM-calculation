@@ -248,9 +248,9 @@ test('mirror puts T1 on the right and the closed 3D seam opens to the left', () 
 test('Polytex ski class follows the Small, Medium and Large table', () => {
   const ski = values => F.evalPolytexTooling(order({ B2tolM: 0, B2tolP: 0, ...values }));
   const mentionsTable = row => {
-    assert.match(row.hint, /Маленькие: тело пакета минимум 210 мм, фальцовка максимум в развороте 120 мм/);
-    assert.match(row.hint, /Средние: тело пакета минимум 290 мм, фальцовка максимум в развороте 200 мм/);
-    assert.match(row.hint, /Большие: тело пакета минимум 320 мм, фальцовка максимум в развороте 290 мм/);
+    assert.match(row.hint, /Маленькие: тело пакета минимум 210 мм, глубина одного фальца B2 максимум 120 мм, не ширина в развороте/);
+    assert.match(row.hint, /Средние: тело пакета минимум 290 мм, глубина одного фальца B2 максимум 200 мм, не ширина в развороте/);
+    assert.match(row.hint, /Большие: тело пакета минимум 320 мм, глубина одного фальца B2 максимум 290 мм, не ширина в развороте/);
     assert.doesNotMatch(`${row.text} ${row.detail} ${row.hint}`, /больше Medium/);
   };
 

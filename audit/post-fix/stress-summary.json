@@ -1,0 +1,105 @@
+{
+  "seed": 20261207,
+  "checksum200000": 1180393292,
+  "checksumPrefixMatch": true,
+  "geoms": 200000,
+  "hostile": 20000,
+  "profiles": 20000,
+  "seamChecks": 20000,
+  "polytex": 140,
+  "audit114": {
+    "checked": 2221,
+    "oldHits": 114,
+    "geometry": 75,
+    "picture": 39
+  },
+  "reverseOrder": "От кромки T1 порядок S1 → S2 → S3. Ожидается S3 → S2 → S1. Это предупреждение, координаты не сдвигаются.",
+  "intersectionKinds": {
+    "gussetNotInFace": 4114,
+    "valveWiderThanFace": 2626,
+    "backGap": 784,
+    "webShorter": 2452,
+    "wideLip": 3653,
+    "other": 43,
+    "hits": 4537,
+    "checked": 20000
+  },
+  "otherExamples": [
+    {
+      "B": 2825,
+      "B1": 215,
+      "B2": 54,
+      "B3": 871,
+      "B4": 129.4,
+      "T1": 16,
+      "T2": 2,
+      "overlap": 769.4,
+      "sumB": 1325.4
+    },
+    {
+      "B": 1707,
+      "B1": 194,
+      "B2": 56,
+      "B3": 410,
+      "B4": 0,
+      "T1": 1,
+      "T2": 150,
+      "overlap": 215,
+      "sumB": 866
+    },
+    {
+      "B": 1883,
+      "B1": 414,
+      "B2": 16,
+      "B3": 347,
+      "B4": 370,
+      "T1": 3,
+      "T2": 68,
+      "overlap": 303,
+      "sumB": 1234
+    },
+    {
+      "B": 2547.1,
+      "B1": 198.7,
+      "B2": 45.4,
+      "B3": 1200,
+      "B4": 0,
+      "T1": 0,
+      "T2": 105.7,
+      "overlap": 1001.3,
+      "sumB": 1595.2000000000003
+    },
+    {
+      "B": 2682,
+      "B1": 228.8,
+      "B2": 10,
+      "B3": 702.1,
+      "B4": 88,
+      "T1": 0,
+      "T2": 83,
+      "overlap": 561.3,
+      "sumB": 1121.9
+    },
+    {
+      "B": 2709,
+      "B1": 290,
+      "B2": 47,
+      "B3": 1052.1,
+      "B4": 268,
+      "T1": 0,
+      "T2": 25,
+      "overlap": 1030.1,
+      "sumB": 1729.1
+    }
+  ],
+  "counts": {
+    "oracleMismatch": 0,
+    "pitchFalseError": 0,
+    "channelOkWhileOutside": 0,
+    "hostileNan": 0,
+    "profileNan": 0,
+    "profile": 20000
+  },
+  "failed": 0,
+  "failures": []
+}

@@ -489,7 +489,8 @@ button.check-ref { cursor: pointer; }
 
 #warn-profile {
   position: absolute; left: 8px; bottom: 108px; max-width: calc(100% - 16px);
-  padding: 6px 9px; border-radius: 6px; background: #991b1b; color: white;
+  padding: 6px 9px; border-radius: 6px; background: var(--warn-bg); color: var(--warn-fg);
+  border: 1px solid #fcd34d; font-weight: 600; line-height: 1.35; z-index: 12;
 }
 
 .xz-box {
