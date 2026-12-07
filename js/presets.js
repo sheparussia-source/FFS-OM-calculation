@@ -139,7 +139,7 @@
     if (!['left', 'center'].includes(base.embAlign)) base.embAlign = 'left';
     if (!['left', 'center'].includes(base.perfAlign)) base.perfAlign = 'left';
     if (!['A1', 'A2'].includes(base.scheme)) base.scheme = 'A1';
-    // Старый заказ без поля: два включённых шва S1 и S3 - это канал, иначе один шов.
+    // Старый заказ без поля: два включённых шва S1 и S3 - это воздушный клапан, иначе один шов.
     // Сдвиги и авто B / авто B4 здесь не переписываются.
     if (raw.productMode === 'channel' || raw.productMode === 'one') base.productMode = raw.productMode;
     else base.productMode = base.S1 && base.S3 ? 'channel' : 'one';

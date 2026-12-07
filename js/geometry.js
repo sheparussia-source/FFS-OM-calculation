@@ -66,7 +66,7 @@
     return st;
   };
 
-  // Канал деаэрации - незапаянная полоса между S1 и S3 внутри нахлёста клапанов.
+  // Воздушный клапан - незапаянная полоса между S1 и S3 внутри нахлёста клапанов.
   // Ширина 0 при двух швах - это не ошибка расчёта, воздушного зазора просто нет.
   FFS.describeChannel = function (S, g) {
     const st = S || FFS.state;
@@ -76,11 +76,11 @@
     const overlap = `Нахлёст клапанов ${FFS.formatNum(geom.backOverlap)} мм`;
     const noAir = width < 0.5;
     const channel = noAir
-      ? `Канал деаэрации S1-S3 ${FFS.formatNum(width)} мм, воздушного зазора нет`
-      : `Канал деаэрации S1-S3 ${FFS.formatNum(width)} мм`;
+      ? `Воздушный клапан S1-S3 ${FFS.formatNum(width)} мм, воздушного зазора нет`
+      : `Воздушный клапан S1-S3 ${FFS.formatNum(width)} мм`;
     return {
       status: noAir ? 'warn' : 'ok',
-      label: 'Канал деаэрации',
+      label: 'Воздушный клапан',
       text: `${channel}. ${overlap}`,
       width
     };
@@ -200,7 +200,7 @@
       }
     }
     if (g.channel && b.left < g.channel.right && b.right > g.channel.left && g.channel.width > 0) {
-      rows.push({ label: `${name} и канал деаэрации`, status: 'warn', text: 'Заходит в канал деаэрации S1-S3' });
+      rows.push({ label: `${name} и воздушный клапан`, status: 'warn', text: 'Заходит в воздушный клапан S1-S3' });
     }
   };
 

@@ -441,8 +441,8 @@
     }
     const channelNote = channelInfo
       ? (channelInfo.width < 0.5
-        ? '. Канал деаэрации: воздушного зазора нет'
-        : `. Канал деаэрации: ${FFS.formatNum(channelInfo.width)} мм`)
+        ? '. Воздушный клапан: воздушного зазора нет'
+        : `. Воздушный клапан: ${FFS.formatNum(channelInfo.width)} мм`)
       : '';
     if (errs3d.length) {
       bBack.className = 'pill pill-err';

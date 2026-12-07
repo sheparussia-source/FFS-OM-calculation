@@ -43,12 +43,12 @@ test('two-seam mode keeps the 940 mm channel and switches back to one seam', () 
   assert.equal(g.seamS3, g.seamS1 + 10);
   const described = F.describeChannel(channel, g);
   assert.equal(described.status, 'ok');
-  assert.equal(described.label, 'Канал деаэрации');
-  assert.equal(described.text, 'Канал деаэрации S1-S3 10 мм. Нахлёст клапанов 60 мм');
+  assert.equal(described.label, 'Воздушный клапан');
+  assert.equal(described.text, 'Воздушный клапан S1-S3 10 мм. Нахлёст клапанов 60 мм');
   channel.S3off = 25;
   const moved = F.describeChannel(channel);
   assert.equal(moved.width, 25);
-  assert.match(moved.text, /Канал деаэрации S1-S3 25 мм/);
+  assert.match(moved.text, /Воздушный клапан S1-S3 25 мм/);
   assert.notEqual(moved.status, 'err');
 
   const closed = F.applyProductMode(order({ S3off: 0 }), 'channel');
