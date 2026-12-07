@@ -1,12 +1,19 @@
 {
-  "checksum20261207": 595644200,
-  "checksumRepeatMatch": true,
-  "checksum20261221": 586083947,
+  "seed": 20261207,
+  "checksum200000": 1180393292,
+  "checksumPrefixMatch": true,
   "geoms": 200000,
   "hostile": 20000,
   "profiles": 20000,
   "seamChecks": 20000,
   "polytex": 140,
+  "audit114": {
+    "checked": 2221,
+    "oldHits": 114,
+    "geometry": 75,
+    "picture": 39
+  },
+  "reverseOrder": "От кромки T1 порядок S1 → S2 → S3. Ожидается S3 → S2 → S1. Это предупреждение, координаты не сдвигаются.",
   "intersectionKinds": {
     "gussetNotInFace": 4114,
     "valveWiderThanFace": 2626,

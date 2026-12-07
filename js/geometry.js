@@ -155,6 +155,32 @@
         text: `Номинал ${FFS.formatNum(nominal)} мм, факт ${FFS.formatNum(fact)} мм, отклонение ${FFS.formatNum(delta)} мм. Координаты не сдвигаются.`
       });
     }
+    // От кромки T1 ожидается S3, затем S2, затем S1. Считаются только включённые швы.
+    // Совпадение не называется обратным порядком: для него отдельное предупреждение.
+    const rank = { S3: 0, S2: 1, S1: 2 };
+    const expected = ['S3', 'S2', 'S1'].filter(name => pos[name] != null);
+    let reversed = false;
+    for (let i = 0; i < expected.length; i++) {
+      for (let j = i + 1; j < expected.length; j++) {
+        const nearer = expected[i];
+        const farther = expected[j];
+        if (Math.abs(pos[nearer] - pos[farther]) <= FFS.FLOAT_MM) continue;
+        if (pos[nearer] > pos[farther]) reversed = true;
+      }
+    }
+    if (reversed) {
+      const actual = expected.slice().sort((a, b) => {
+        const delta = pos[a] - pos[b];
+        if (Math.abs(delta) <= FFS.FLOAT_MM) return rank[a] - rank[b];
+        return delta;
+      });
+      rows.push({
+        label: 'Порядок швов',
+        status: 'warn',
+        field: pos.S3 != null ? 'S3off' : 'S2off',
+        text: `От кромки T1 порядок ${actual.join(' → ')}. Ожидается ${expected.join(' → ')}. Это предупреждение, координаты не сдвигаются.`
+      });
+    }
     return rows;
   };
 
@@ -288,11 +314,13 @@
   FFS.parseMatrix = function (str) {
     const text = String(str ?? '').trim();
     if (!text) return { ok: true, empty: true, cols: 0, rows: 0 };
-    const m = text.match(/(\d+)\s*[xх×*]\s*(\d+)/i);
+    const m = text.match(/^(\d+)\s*[xXхХ×*]\s*(\d+)$/);
     if (!m) return { ok: false, empty: false, cols: 0, rows: 0, reason: 'format' };
-    const cols = +m[1];
-    const rows = +m[2];
-    if (!(cols >= 1) || !(rows >= 1)) return { ok: false, empty: false, cols: 0, rows: 0, reason: 'format' };
+    const cols = Number(m[1]);
+    const rows = Number(m[2]);
+    if (!Number.isInteger(cols) || !Number.isInteger(rows) || cols < 1 || rows < 1) {
+      return { ok: false, empty: false, cols: 0, rows: 0, reason: 'format' };
+    }
     const limit = FFS.MATRIX_DRAW_LIMIT;
     if (cols > limit.cols || rows > limit.rows) {
       return { ok: false, empty: false, cols, rows, reason: 'draw-limit' };
@@ -314,7 +342,7 @@
     const plusTol = Math.max(0, st.B2tolP);
     const minusTol = Math.abs(st.B2tolM);
     const gusset = `фальц с допуском ${FFS.formatNum(b2Max)} мм - это B2 ${FFS.formatNum(st.B2)} мм плюс допуск ${FFS.formatNum(plusTol)} мм, минус допуска ${FFS.formatNum(minusTol)} мм`;
-    const limits = 'Маленькие: тело пакета минимум 210 мм, фальцовка максимум в развороте 120 мм. Средние: тело пакета минимум 290 мм, фальцовка максимум в развороте 200 мм. Большие: тело пакета минимум 320 мм, фальцовка максимум в развороте 290 мм.';
+    const limits = 'Маленькие: тело пакета минимум 210 мм, глубина одного фальца B2 максимум 120 мм, не ширина в развороте. Средние: тело пакета минимум 290 мм, глубина одного фальца B2 максимум 200 мм, не ширина в развороте. Большие: тело пакета минимум 320 мм, глубина одного фальца B2 максимум 290 мм, не ширина в развороте.';
     const pack = (cls, text, detail, meaning) => ({
       cls, text, detail,
       hint: `Оснастка станка Polytex по ширине лица B1 и глубине одного фальца B2, не по 2·B2, с плюсовым допуском. ${limits} ${meaning}`

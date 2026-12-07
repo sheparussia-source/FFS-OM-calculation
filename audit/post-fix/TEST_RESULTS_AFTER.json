@@ -1,53 +1,46 @@
 {
   "branch": "fix/ffs-audit-remediation",
   "baseCommit": "ee5d9b50878ba26a5bd5991b1067e3eaf4f09f62",
-  "committed": false,
+  "previousFixCommit": "112408aee87a3ab3f657340264908191419a0d53",
+  "mergedToMain": false,
+  "pagesPublished": false,
   "before": { "command": "node --test tests/calculator.test.cjs", "pass": 21, "fail": 0 },
   "after": {
     "command": "node --test tests/calculator.test.cjs tests/audit-remediation.test.cjs",
-    "pass": 41,
+    "pass": 47,
     "fail": 0,
-    "oldKept": 21,
-    "newControlTests": 20
+    "calculatorTests": 21,
+    "remediationTests": 26
   },
   "stress": {
-    "script": "/agent/repos/FFS-OM-calculation/audit/post-fix/stress.cjs",
-    "seed20261207": { "geometries": 100000, "checksum": 595644200, "repeatMatch": true },
-    "seed20261221": { "geometries": 100000, "checksum": 586083947 },
+    "script": "audit/post-fix/stress.cjs",
+    "seed": 20261207,
+    "geometries": 200000,
+    "checksum": 1180393292,
+    "prefixMatch": true,
     "oracleMismatches": 0,
     "hostile": 20000,
-    "hostileNan": 0,
     "profiles": 20000,
-    "profileNan": 0,
     "seamChecks": 20000,
-    "pitchMarkedError": 0,
-    "pitchMovedCoordinates": 0,
-    "channelOkWhileOutside": 0,
-    "polytexPairs": 140,
-    "profileHits": 4537,
-    "failedRows": 0
+    "failedRows": 0,
+    "audit114": { "checked": 2221, "oldHits": 114, "geometry": 75, "picture": 39 },
+    "reverseOrderAt35and70": "warn",
+    "forwardOrderAt35and70": "none"
   },
-  "browser": {
-    "b2rBefore": { "plus1mmEdge": 2, "minus1mmEdge": 0 },
-    "b2rAfter": { "plus1mmEdge": 1.000026598978593, "minus1mmEdge": -1.0010584083320282 },
-    "b4DragMm": 8,
-    "b2LeftDeltaMm": 2,
-    "textbookSync": { "B4": 210, "channel": 10, "overlap": 60, "warningNotError": true },
-    "seam918": { "exitMm": 38, "channelStatus": "err" },
-    "checkbox": { "on": 70, "then": 60, "afterB2": 60 },
-    "gap04PrintHasRuptureWord": false,
-    "gridNetKept": true,
-    "gridErrorShown": true,
-    "grid3x6ClearsError": true,
-    "foldLabel": "65.5%",
-    "textureCanvasRed": true,
-    "canvas2dRed": true,
-    "testOmLoaded": "audit-test-om.png",
-    "mirrorListUnchanged": true,
-    "orderReloadS3off": 10,
-    "legacyJsonS3off": 10,
-    "legacyAutoB4": false,
-    "noWebglMessage": "Объёмная модель недоступна. Чертёж и сечение рукава работают.",
-    "consoleExceptions": 0
+  "print": {
+    "pdf": "audit/post-fix/print-invalid-grid.pdf",
+    "bytes": 64834,
+    "pattern": "3x6abc",
+    "listHasError": true,
+    "operationsHaveGrid": false,
+    "drawingHasCutGrid": false
+  },
+  "profileScan": {
+    "positions": 201,
+    "cacheAdded": false,
+    "fieldEditMs": { "withScan": 2.2, "withoutScan": 0.1 },
+    "gussetDrag30Ms": { "withScan": 49.5, "withoutScan": 1.3 },
+    "rapid20Ms": { "withScan": 30.6, "withoutScan": 0.6 },
+    "oddSizeMs": { "withScan": 3, "withoutScan": 0.1 }
   }
 }
