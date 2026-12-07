@@ -174,6 +174,47 @@ test('mirror puts T1 on the right and the closed 3D seam opens to the left', () 
   }
 });
 
+test('Polytex ski class follows the Small, Medium and Large table', () => {
+  const ski = values => F.evalPolytexTooling(order({ B2tolM: 0, B2tolP: 0, ...values }));
+  const mentionsTable = row => {
+    assert.match(row.hint, /Маленькие: тело пакета минимум 210 мм, фальцовка максимум в развороте 120 мм/);
+    assert.match(row.hint, /Средние: тело пакета минимум 290 мм, фальцовка максимум в развороте 200 мм/);
+    assert.match(row.hint, /Большие: тело пакета минимум 320 мм, фальцовка максимум в развороте 290 мм/);
+    assert.doesNotMatch(`${row.text} ${row.detail} ${row.hint}`, /больше Medium/);
+  };
+
+  const large = ski({ B1: 320, B2: 250 });
+  assert.equal(large.cls, 'pill-info');
+  assert.equal(large.text, 'Polytex оснастка Large');
+  assert.equal(large.detail, 'Large, лицо B1 от 320 мм, фальц B2 до 290 мм, фальц с допуском 250 мм');
+  mentionsTable(large);
+
+  const medium = ski({ B1: 300, B2: 126 });
+  assert.equal(medium.cls, 'pill-info');
+  assert.equal(medium.text, 'Polytex оснастка Medium');
+  assert.equal(medium.detail, 'Medium, лицо B1 от 290 мм, фальц B2 до 200 мм, фальц с допуском 126 мм');
+  mentionsTable(medium);
+
+  const small = ski({ B1: 250, B2: 100 });
+  assert.equal(small.cls, 'pill-info');
+  assert.equal(small.text, 'Polytex оснастка Small');
+  mentionsTable(small);
+
+  const outside = ski({ B1: 320, B2: 300 });
+  assert.equal(outside.cls, 'pill-warn');
+  assert.equal(outside.text, 'Polytex оснастка вне Small, Medium и Large');
+  assert.equal(outside.detail, 'Не входит в Small, Medium и Large. Оснастку нужно проверить отдельно.');
+  mentionsTable(outside);
+
+  assert.equal(ski({ B1: 320, B2: 150 }).text, 'Polytex оснастка Large');
+  assert.equal(ski({ B1: 320, B2: 280, B2tolP: 10 }).text, 'Polytex оснастка Large');
+  assert.equal(ski({ B1: 320, B2: 280, B2tolP: 11 }).cls, 'pill-warn');
+  assert.equal(ski({ B1: 289.4, B2: 100 }).text, 'Polytex оснастка Small');
+  assert.equal(ski({ B1: 290, B2: 126 }).text, 'Polytex оснастка Medium');
+  assert.equal(ski({ B1: 270, B2: 150 }).text, 'Polytex оснастка Medium, предел');
+  assert.equal(ski({ B1: 200, B2: 100 }).text, 'Polytex оснастка Small, предел');
+});
+
 test('1020 and 1030 mm webs fold without crossing at every quarter percent', () => {
   for (const B of [880, 1020, 1030]) {
     const s = order({ B }), g = F.getGeom(s);
