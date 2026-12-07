@@ -20,3 +20,20 @@
 ├── .gitignore
 └── .nojekyll
 ```
+
+## Документация
+
+Передача проекта и правила для следующего разработчика лежат в корне. Калькулятор ими не управляется.
+
+- [AGENTS.md](AGENTS.md) - правила правок, проверок, git и публикации
+- [PROJECT_HANDOVER.md](PROJECT_HANDOVER.md) - как войти в проект без переписки
+- [TECHNOLOGY.md](TECHNOLOGY.md) - технологическая логика и метки источников
+- [FORMULAS.md](FORMULAS.md) - формулы, координаты и контрольные числа
+- [ARCHITECTURE.md](ARCHITECTURE.md) - файлы, состояние и поток до картинки
+- [DECISIONS.md](DECISIONS.md) - уже принятые решения
+- [TESTING.md](TESTING.md) - как запустить проверки
+- [ROADMAP.md](ROADMAP.md) - остаток и несогласованные предложения
+- [GLOSSARY.md](GLOSSARY.md) - обозначения
+- [REQUIREMENTS.md](REQUIREMENTS.md) - требования и где они в коде
+
+Старые отчёты аудита остаются в [audit/](audit/README.md). Их не заменяют эти файлы.
