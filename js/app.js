@@ -281,7 +281,7 @@
     $('mode-one').checked = S.productMode !== 'channel';
     $('mode-channel').checked = S.productMode === 'channel';
     $('in-S2off').value = FFS.formatNum(S.S2off);
-    $('in-S3off').value = FFS.formatNum(S.S3off);
+    $('in-S3off').value = FFS.formatS3Shift(S);
 
     $('in-embOn').checked = S.embOn;
     $('in-embW').value = FFS.formatNum(S.embW);
@@ -335,22 +335,37 @@
     return clamp(base, min, max);
   }
 
-  function readNum(id, key, min, max) {
+  function readNum(id, key, min, max, onReplace) {
     const raw = $(id).value.trim();
     if (raw === '') return lastOrTemplate(key, min, max);
     const v = FFS.parseLocaleNumber(raw);
-    if (v === Infinity) return max;
-    if (v === -Infinity) return min;
-    return Number.isFinite(v) ? clamp(v, min, max) : lastOrTemplate(key, min, max);
+    if (v === Infinity) {
+      if (onReplace) onReplace(id, raw, max);
+      return max;
+    }
+    if (v === -Infinity) {
+      if (onReplace) onReplace(id, raw, min);
+      return min;
+    }
+    if (!Number.isFinite(v)) return lastOrTemplate(key, min, max);
+    const limited = FFS.replacedByLimit(v, min, max);
+    if (limited != null && onReplace) onReplace(id, raw, limited);
+    return limited == null ? v : limited;
   }
 
-  function readSigned(id, key, sign, min, max) {
+  function readSigned(id, key, sign, min, max, onReplace) {
     const raw = $(id).value.trim();
     if (raw === '') return lastOrTemplate(key, min, max);
     const v = FFS.parseLocaleNumber(raw);
     if (!Number.isFinite(v) && v !== Infinity && v !== -Infinity) return lastOrTemplate(key, min, max);
-    const signed = sign < 0 ? -Math.abs(v) : Math.abs(v);
-    return clamp(signed, min, max);
+    const magnitude = Number.isFinite(v) ? Math.abs(v) : Infinity;
+    const signed = sign < 0 ? -magnitude : magnitude;
+    const stored = clamp(Number.isFinite(signed) ? signed : (sign < 0 ? min : max), min, max);
+    const shown = Math.abs(stored);
+    if (onReplace && (v === Infinity || v === -Infinity || (Number.isFinite(v) && magnitude !== shown))) {
+      onReplace(id, raw, shown);
+    }
+    return stored;
   }
 
   function readOffset(id, key) {
@@ -360,11 +375,16 @@
     return Number.isFinite(v) ? v : lastOrTemplate(key, -1e9, 1e9);
   }
 
-  function readOptNum(id) {
+  function readOptNum(id, onReplace) {
     const raw = $(id).value.trim();
     if (raw === '') return null;
     const v = FFS.parseLocaleNumber(raw);
-    return Number.isFinite(v) ? Math.max(0, v) : null;
+    if (!Number.isFinite(v)) return null;
+    if (v < 0) {
+      if (onReplace) onReplace(id, raw, 0);
+      return 0;
+    }
+    return v;
   }
 
   FFS.updateFoldUI = function () {
@@ -542,7 +562,20 @@
       const srcId = el.id;
       const optionalStrip = /^in-[EP][1-5]$/.test(srcId);
       const rawEmpty = el.inputMode === 'decimal' && !optionalStrip && el.value.trim() === '';
-      if (el.inputMode === 'decimal' && el.value.trim() && !Number.isFinite(FFS.parseLocaleNumber(el.value))) {
+      const s3token = el.id === 'in-S3off' && el.value.trim() === FFS.S3_ON_S1;
+      let limitNoted = false;
+      const onReplace = isBlur ? (id, raw, limit) => {
+        if (id !== srcId || limitNoted) return;
+        limitNoted = true;
+        const now = Date.now();
+        if (FFS.ui.limitNoteId === id && now - (FFS.ui.limitNoteAt || 0) < 500) return;
+        FFS.ui.limitNoteId = id;
+        FFS.ui.limitNoteAt = now;
+        const label = document.querySelector(`label[for="${id}"]`);
+        const name = label ? label.textContent.replace(/\s+/g, ' ').trim() : id;
+        FFS.showToast(FFS.limitReplacementNote(name, raw, limit), 8000);
+      } : null;
+      if (!s3token && el.inputMode === 'decimal' && el.value.trim() && !Number.isFinite(FFS.parseLocaleNumber(el.value))) {
         el.setAttribute('aria-invalid', 'true');
         if (!isBlur) return;
         const restored = el.dataset.original ?? '';
@@ -567,31 +600,31 @@
       $('in-B').disabled = S.autoB;
       $('in-B4').disabled = S.autoB4;
 
-      S.A = readNum('in-A', 'A', 150, 2500);
-      S.B1 = readNum('in-B1', 'B1', 80, 1500);
-      S.B2 = readNum('in-B2', 'B2', 10, 600);
-      S.B2tolM = readSigned('in-B2tolM', 'B2tolM', -1, -30, 0);
-      S.B2tolP = readSigned('in-B2tolP', 'B2tolP', 1, 0, 30);
+      S.A = readNum('in-A', 'A', 150, 2500, onReplace);
+      S.B1 = readNum('in-B1', 'B1', 80, 1500, onReplace);
+      S.B2 = readNum('in-B2', 'B2', 10, 600, onReplace);
+      S.B2tolM = readSigned('in-B2tolM', 'B2tolM', -1, -30, 0, onReplace);
+      S.B2tolP = readSigned('in-B2tolP', 'B2tolP', 1, 0, 30, onReplace);
       S.t1InB3 = $('in-t1InB3').checked;
-      S.T1 = readNum('in-T1', 'T1', 0, 150);
-      S.T2 = readNum('in-T2', 'T2', 0, 150);
-      S.B3 = readNum('in-B3', 'B3', S.t1InB3 ? S.T1 + 10 : 10, 1200);
+      S.T1 = readNum('in-T1', 'T1', 0, 150, onReplace);
+      S.T2 = readNum('in-T2', 'T2', 0, 150, onReplace);
+      S.B3 = readNum('in-B3', 'B3', S.t1InB3 ? S.T1 + 10 : 10, 1200, onReplace);
 
       if (S.autoB4) {
-        S.B = readNum('in-B', 'B', 200, 3000);
+        S.B = readNum('in-B', 'B', 200, 3000, onReplace);
         S.B4 = FFS.calcAutoB4(S);
         $('in-B4').value = FFS.formatNum(S.B4);
       } else if (S.autoB) {
-        S.B4 = readNum('in-B4', 'B4', 0, 1200);
+        S.B4 = readNum('in-B4', 'B4', 0, 1200, onReplace);
         S.B = FFS.getGeom(S).sumB;
         $('in-B').value = FFS.formatNum(S.B);
       } else {
-        S.B = readNum('in-B', 'B', 200, 3000);
-        S.B4 = readNum('in-B4', 'B4', 0, 1200);
+        S.B = readNum('in-B', 'B', 200, 3000, onReplace);
+        S.B4 = readNum('in-B4', 'B4', 0, 1200, onReplace);
       }
 
       S.symMode = $('in-symMode').value;
-      S.symMargin = readNum('in-symMargin', 'symMargin', 0, 200);
+      S.symMargin = readNum('in-symMargin', 'symMargin', 0, 200, onReplace);
       S.showZones = $('in-zones').checked;
       S.mirror2d = $('in-mirror2d').checked;
 
@@ -600,13 +633,15 @@
         $('in-S1').checked = S.S1;
         $('in-S2').checked = S.S2;
         $('in-S3').checked = S.S3;
-        $('in-S3off').value = FFS.formatNum(S.S3off);
+        $('in-S3off').value = FFS.formatS3Shift(S);
       }
       S.S1 = $('in-S1').checked;
       S.S2 = $('in-S2').checked;
       S.S3 = $('in-S3').checked;
       S.S2off = readOffset('in-S2off', 'S2off');
-      S.S3off = readOffset('in-S3off', 'S3off');
+      const s3 = FFS.readS3Shift($('in-S3off').value, { S3off: S.S3off, S3atS1: S.S3atS1 });
+      S.S3off = s3.S3off;
+      S.S3atS1 = s3.S3atS1;
       if (srcId === 'in-S1' || srcId === 'in-S2' || srcId === 'in-S3') {
         S.productMode = S.S1 && S.S3 ? 'channel' : 'one';
         $('mode-one').checked = S.productMode !== 'channel';
@@ -616,50 +651,50 @@
       }
 
       S.embOn = $('in-embOn').checked;
-      S.embW = readNum('in-embW', 'embW', 5, 200);
+      S.embW = readNum('in-embW', 'embW', 5, 200, onReplace);
       S.embAlign = $('in-embAlign').value;
-      for (let i = 0; i < 5; i++) S.E[i] = readOptNum('in-E' + (i + 1));
+      for (let i = 0; i < 5; i++) S.E[i] = readOptNum('in-E' + (i + 1), onReplace);
 
       S.perfOn = $('in-perfOn').checked;
       S.perfAllowGusset = $('in-perfAllowGusset').checked;
-      S.perfW = readNum('in-perfW', 'perfW', 5, 200);
+      S.perfW = readNum('in-perfW', 'perfW', 5, 200, onReplace);
       S.perfAlign = $('in-perfAlign').value;
-      for (let i = 0; i < 4; i++) S.P[i] = readOptNum('in-P' + (i + 1));
+      for (let i = 0; i < 4; i++) S.P[i] = readOptNum('in-P' + (i + 1), onReplace);
 
       S.cutExtOn = $('in-cutExtOn').checked;
-      S.C1 = readNum('in-C1', 'C1', 0, S.B); S.D1 = readNum('in-D1', 'D1', 0, S.A);
+      S.C1 = readNum('in-C1', 'C1', 0, S.B, onReplace); S.D1 = readNum('in-D1', 'D1', 0, S.A, onReplace);
       S.cutExtPat = $('in-cutExtPat').value;
       S.cutIntOn = $('in-cutIntOn').checked;
-      S.C2 = readNum('in-C2', 'C2', 0, S.B); S.D2 = readNum('in-D2', 'D2', 0, S.A);
+      S.C2 = readNum('in-C2', 'C2', 0, S.B, onReplace); S.D2 = readNum('in-D2', 'D2', 0, S.A, onReplace);
       S.cutIntPat = $('in-cutIntPat').value;
       S.fgOn = $('in-fgOn').checked;
-      S.F = readNum('in-F', 'F', 0, S.B); S.G = readNum('in-G', 'G', 0, S.A);
+      S.F = readNum('in-F', 'F', 0, S.B, onReplace); S.G = readNum('in-G', 'G', 0, S.A, onReplace);
 
       S.pmOn = $('in-pmOn').checked;
-      S.pmW = readNum('in-pmW', 'pmW', 2, 150); S.pmH = readNum('in-pmH', 'pmH', 2, 150);
-      S.pmX = readNum('in-pmX', 'pmX', 0, S.B); S.pmY = readNum('in-pmY', 'pmY', 0, S.A);
+      S.pmW = readNum('in-pmW', 'pmW', 2, 150, onReplace); S.pmH = readNum('in-pmH', 'pmH', 2, 150, onReplace);
+      S.pmX = readNum('in-pmX', 'pmX', 0, S.B, onReplace); S.pmY = readNum('in-pmY', 'pmY', 0, S.A, onReplace);
       S.pmColor = $('in-pmColor').value;
 
       S.scheme = $('in-scheme').value;
 
       S.transOn = $('in-transOn').checked;
-      S.topSeal = readNum('in-topSeal', 'topSeal', 0, 150);
-      S.botSeal = readNum('in-botSeal', 'botSeal', 0, 150);
-      S.deadZone = readNum('in-deadZone', 'deadZone', 0, 100);
+      S.topSeal = readNum('in-topSeal', 'topSeal', 0, 150, onReplace);
+      S.botSeal = readNum('in-botSeal', 'botSeal', 0, 150, onReplace);
+      S.deadZone = readNum('in-deadZone', 'deadZone', 0, 100, onReplace);
 
       S.omShow2D = $('in-omShow2D').checked;
       S.omShow3D = $('in-omShow3D').checked;
       S.omHideLabels3D = $('in-omHideLabels3D').checked;
-      S.omOpacity2D = readNum('in-omOpacity2D', 'omOpacity2D', 0, 100);
+      S.omOpacity2D = readNum('in-omOpacity2D', 'omOpacity2D', 0, 100, onReplace);
       $('lbl-omOp2D').textContent = Math.round(S.omOpacity2D) + '%';
-      S.omOpacity3D = readNum('in-omOpacity3D', 'omOpacity3D', 0, 100);
+      S.omOpacity3D = readNum('in-omOpacity3D', 'omOpacity3D', 0, 100, onReplace);
       $('lbl-omOp3D').textContent = Math.round(S.omOpacity3D) + '%';
       S.omFlipX = $('in-omFlipX').checked;
       S.omRot180 = $('in-omRot180').checked;
-      S.omCropL = readNum('in-omCropL', 'omCropL', 0, 92);
-      S.omCropR = readNum('in-omCropR', 'omCropR', 0, 92);
-      S.omCropT = readNum('in-omCropT', 'omCropT', 0, 92);
-      S.omCropB = readNum('in-omCropB', 'omCropB', 0, 92);
+      S.omCropL = readNum('in-omCropL', 'omCropL', 0, 92, onReplace);
+      S.omCropR = readNum('in-omCropR', 'omCropR', 0, 92, onReplace);
+      S.omCropT = readNum('in-omCropT', 'omCropT', 0, 92, onReplace);
+      S.omCropB = readNum('in-omCropB', 'omCropB', 0, 92, onReplace);
       const cropLR = FFS.normalizeCropPair(S.omCropL, S.omCropR);
       const cropTB = FFS.normalizeCropPair(S.omCropT, S.omCropB);
       S.omCropL = cropLR[0]; S.omCropR = cropLR[1];

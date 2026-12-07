@@ -356,6 +356,30 @@
     return { mean: sum / (last - first), max };
   }
 
+  // Ищет сдвиг на всю высоту профиля, не только на ±12 мм. Иначе большой сдвиг звучит как другой цвет.
+  FFS.measureSeamShift = function (left, right) {
+    const matches = score => score.mean <= 12 && score.max <= 48 && Number.isFinite(score.mean);
+    if (matches(compareSeamBands(left, right, 0))) return { colorsMatch: true, shiftMm: 0 };
+    const maxShift = Math.max(0, Math.min(left.length, right.length) - 1);
+    const minOverlap = Math.min(left.length, right.length, 4);
+    let bestShift = 0;
+    let bestCost = Infinity;
+    for (let shift = -maxShift; shift <= maxShift; shift++) {
+      if (shift === 0) continue;
+      const overlap = Math.min(left.length, right.length - shift) - Math.max(0, -shift);
+      if (overlap < minOverlap) continue;
+      const score = compareSeamBands(left, right, shift);
+      if (!matches(score)) continue;
+      const cost = score.mean + 0.5 * Math.abs(shift);
+      if (cost < bestCost) {
+        bestCost = cost;
+        bestShift = shift;
+      }
+    }
+    if (!bestShift) return { colorsMatch: false, shiftMm: 0 };
+    return { colorsMatch: true, shiftMm: Math.abs(bestShift) * seamBinMm };
+  };
+
   // Сдвиг до 3 мм ещё считается продолжением рисунка. Цвета сравниваются отдельно.
   FFS.describeSeamArtwork = function (colorsMatch, shiftMm, uniform) {
     const result = (status, text) => [{ label: 'Стык рисунка на шве S1', status, text }];
@@ -386,27 +410,9 @@
     const right = sampleSeamBand(st, seamCut - seamBandMm);
     // A close match must agree in color as well as in vertical placement.
     // The thresholds are for a raster preview and do not grade print quality.
-    const matches = score => score.mean <= 12 && score.max <= 48;
-    const aligned = compareSeamBands(left, right, 0);
     const uniform = left.every(rgb => rgb.every((value, c) => Math.abs(value - left[0][c]) <= 12));
-    let rows;
-    if (matches(aligned)) {
-      rows = FFS.describeSeamArtwork(true, 0, uniform);
-    } else {
-      let bestShift = 0;
-      let bestCost = Infinity;
-      for (let shift = -6; shift <= 6; shift++) {
-        if (shift === 0) continue;
-        const score = compareSeamBands(left, right, shift);
-        if (!matches(score)) continue;
-        const cost = score.mean + 0.5 * Math.abs(shift);
-        if (cost < bestCost) {
-          bestCost = cost;
-          bestShift = shift;
-        }
-      }
-      rows = FFS.describeSeamArtwork(bestShift !== 0, Math.abs(bestShift) * seamBinMm, uniform);
-    }
+    const found = FFS.measureSeamShift(left, right);
+    const rows = FFS.describeSeamArtwork(found.colorsMatch, found.shiftMm, uniform);
     seamCache = { image: FFS.artwork.img, key, rows };
     return rows;
   };

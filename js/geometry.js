@@ -43,8 +43,9 @@
     const halfPerim = st.B1 + st.B2;
     const backOverlap = b3Net + st.B4 - st.B1;
     const seamS1 = s1L + 2 * st.B1 + 2 * st.B2;
-    // 0 всегда край B4 (s8), как в подписи поля. Пустое поле сюда не приходит.
-    const seamS3 = st.S3off === 0 ? s8 : (seamS1 + st.S3off);
+    // Ноль, набранный в поле, - край B4 (s8). Перетаскивание на линию S1
+    // помечается отдельно и ноль в поле не пишет: иначе тот же ноль снова читается как край клапана.
+    const seamS3 = st.S3atS1 && st.S3off === 0 ? seamS1 : (st.S3off === 0 ? s8 : (seamS1 + st.S3off));
     const seamS2 = seamS1 + st.S2off;
     const seamErrors = [];
     for (const [name, x] of [['S1', seamS1], ['S2', seamS2], ['S3', seamS3]]) {
@@ -64,7 +65,10 @@
     st.S1 = true;
     st.S2 = false;
     st.S3 = st.productMode === 'channel';
-    if (st.productMode === 'channel') st.S3off = 70;
+    if (st.productMode === 'channel') {
+      st.S3off = 70;
+      st.S3atS1 = false;
+    }
     return st;
   };
 
@@ -86,6 +90,38 @@
       text: `${channel}. ${overlap}`,
       width
     };
+  };
+
+  // Подпись поля, когда шов стоит на S1. Цифра 0 в этом поле занята краем B4.
+  FFS.S3_ON_S1 = 'на S1';
+
+  FFS.formatS3Shift = function (st) {
+    return st && st.S3atS1 && st.S3off === 0 ? FFS.S3_ON_S1 : FFS.formatNum(st ? st.S3off : 0);
+  };
+
+  FFS.readS3Shift = function (raw, previous) {
+    const text = String(raw ?? '').trim();
+    const prev = previous || { S3off: 0, S3atS1: false };
+    if (text === FFS.S3_ON_S1) return { S3off: 0, S3atS1: true };
+    if (text === '' || !Number.isFinite(FFS.parseLocaleNumber(text))) {
+      return { S3off: prev.S3off, S3atS1: !!(prev.S3atS1 && prev.S3off === 0) };
+    }
+    return { S3off: FFS.parseLocaleNumber(text), S3atS1: false };
+  };
+
+  // dxMm считается от исходного положения, не от уже сдвинутого. Ноль означает край B4
+  // только если шов там стоял до перетаскивания. Попадание ровно на S1 ноль не записывает.
+  FFS.seamDragOffset = function (orig, key, dxMm) {
+    const offKey = key + 'off';
+    const atS1 = key === 'S3' && !!orig.S3atS1 && orig.S3off === 0;
+    const geom = FFS.getGeom(orig);
+    const base = key === 'S3' && orig.S3off === 0 && !atS1
+      ? geom.seamS3 - geom.seamS1
+      : (atS1 ? 0 : orig[offKey]);
+    if (!dxMm) return { off: orig[offKey], atS1: !!atS1 };
+    const next = base + dxMm;
+    if (key === 'S3' && next === 0) return { off: 0, atS1: true };
+    return { off: next, atS1: false };
   };
 
   // Чертёж и 3D показывают всё полотно. Масштаб ОМ остаётся по заказанной ширине B.
@@ -129,12 +165,24 @@
       cls, text, detail,
       hint: `Оснастка станка Polytex по ширине лица B1 и фальца B2 с плюсовым допуском. ${limits} ${meaning}`
     });
+    // Одинаково для трёх классов: лицо B1 не ниже минимума, номинальный фальц B2 не выше максимума.
+    // Плюсовой допуск сверх максимума класс не снимает, только предупреждает. Так уже было у средних.
     // Граница маленьких и средних стыкуется на 290: дробь 289.4 не выпадает из классов.
-    // Большие: B1 от 320 и фальц с плюсовым допуском до 290. Если проходит и в средние, берутся большие.
-    if (st.B1 >= 210 && st.B1 < 290 && b2Max <= 120) {
-      return pack('pill-info', 'Polytex оснастка маленькие',
-        `Маленькие, лицо B1 от 210 мм, фальц B2 до 120 мм, ${gusset}`,
-        'Маленькие - пакет садится на малую оснастку.');
+    // Если пакет проходит и в средние, и в большие, берутся большие.
+    const overGusset = (name, maxB2, plain, overMeaning) => {
+      if (b2Max > maxB2) {
+        return pack('pill-warn', `Polytex оснастка ${name}, фальц ${FFS.formatNum(b2Max)}`,
+          `${plain}, номинальный фальц B2 до ${maxB2} мм, ${gusset}, это больше ${maxB2} мм`,
+          overMeaning);
+      }
+      return null;
+    };
+    if (st.B1 >= 210 && st.B1 < 290 && st.B2 <= 120) {
+      return overGusset('маленькие', 120, 'Маленькие',
+        'Маленькие - пакет садится на малую оснастку, но фальц с допуском шире предела.')
+        || pack('pill-info', 'Polytex оснастка маленькие',
+          `Маленькие, лицо B1 от 210 мм, фальц B2 до 120 мм, ${gusset}`,
+          'Маленькие - пакет садится на малую оснастку.');
     }
     if (st.B1 >= 260 && st.B1 < 290 && st.B2 <= 200) {
       const extra = b2Max > 200 ? `, фальц ${FFS.formatNum(b2Max)}` : '';
@@ -142,29 +190,50 @@
         `Предел средних, лицо B1 от 260 до 289 мм, ${gusset}`,
         'Пакет на пределе средней оснастки.');
     }
-    if (st.B1 >= 320 && b2Max <= 290) {
-      return pack('pill-info', 'Polytex оснастка большие',
-        `Большие, лицо B1 от 320 мм, верхнего предела лица в этом классе нет, фальц B2 до 290 мм, ${gusset}`,
-        'Большие - пакет садится на большую оснастку.');
+    if (st.B1 >= 320 && st.B2 <= 290) {
+      return overGusset('большие', 290, 'Большие',
+        'Большие - пакет садится на большую оснастку, но фальц с допуском шире предела.')
+        || pack('pill-info', 'Polytex оснастка большие',
+          `Большие, лицо B1 от 320 мм, верхнего предела лица в этом классе нет, фальц B2 до 290 мм, ${gusset}`,
+          'Большие - пакет садится на большую оснастку.');
     }
     if (st.B1 >= 290 && st.B2 <= 200) {
-      if (b2Max > 200) {
-        return pack('pill-warn', `Polytex оснастка средние, фальц ${FFS.formatNum(b2Max)}`,
-          `Средние, номинальный фальц B2 до 200 мм, ${gusset}, это больше 200 мм`,
-          'Средние - пакет садится на среднюю оснастку, но фальц с допуском шире предела.');
-      }
-      return pack('pill-info', 'Polytex оснастка средние',
-        `Средние, лицо B1 от 290 мм, фальц B2 до 200 мм, ${gusset}`,
-        'Средние - пакет садится на среднюю оснастку.');
+      return overGusset('средние', 200, 'Средние',
+        'Средние - пакет садится на среднюю оснастку, но фальц с допуском шире предела.')
+        || pack('pill-info', 'Polytex оснастка средние',
+          `Средние, лицо B1 от 290 мм, фальц B2 до 200 мм, ${gusset}`,
+          'Средние - пакет садится на среднюю оснастку.');
     }
-    if (st.B1 >= 190 && st.B1 < 210 && b2Max <= 120) {
-      return pack('pill-warn', 'Polytex оснастка маленькие, предел',
+    if (st.B1 >= 190 && st.B1 < 210 && st.B2 <= 120) {
+      const extra = b2Max > 120 ? `, фальц ${FFS.formatNum(b2Max)}` : '';
+      return pack('pill-warn', `Polytex оснастка маленькие, предел${extra}`,
         `Предел маленьких, лицо B1 от 190 до 210 мм, ${gusset}`,
         'Пакет на пределе малой оснастки.');
     }
     return pack('pill-warn', 'Polytex оснастка вне маленьких, средних и больших',
       `Не входит в маленькие, средние и большие. ${gusset}. В калькуляторе четвёртого класса нет, оснастку нужно спросить в цехе.`,
       'Пакет не садится на маленькие, средние и большие.');
+  };
+
+  FFS.EMBOSS_ERROR_INK = {
+    fill: 'rgba(220,38,38,0.18)',
+    hatch: 'rgba(220,38,38,0.65)',
+    line: '#dc2626'
+  };
+  FFS.PERF_OK_INK = { fill: 'rgba(37,99,235,0.11)', dot: '#1d4ed8' };
+
+  FFS.stripHitsGusset = function (b, g) {
+    return (b.right > g.s2 && b.left < g.s4) || (b.right > g.s5 && b.left < g.s7);
+  };
+
+  FFS.perfStripIsError = function (st, b, g) {
+    const web = st || FFS.state;
+    const outside = b.left < 0 || b.right > web.B;
+    return outside || (!web.perfAllowGusset && FFS.stripHitsGusset(b, g));
+  };
+
+  FFS.perfDrawInk = function (st, b, g) {
+    return FFS.perfStripIsError(st, b, g) ? FFS.EMBOSS_ERROR_INK : FFS.PERF_OK_INK;
   };
 
   FFS.pushStripHits = function (rows, name, b, st, g, allowGusset = false) {
@@ -520,6 +589,26 @@
       // If the straight inner edge would reach the opposite wall, tuck T2
       // at its existing crease before the inner flap starts to close.
       const tuck = g.b4Eff + st.T2 > st.B1 ? smoothstep(0, 0.16, fold01) * (Math.PI - 0.08) : 0;
+      // Клапан шире лица. Лишняя длина складывается обратно кусками по B1,
+      // пока внутренний клапан закрывается. Порядок тот же: сначала этот клапан, потом внешний.
+      if (g.b4Eff > st.B1) {
+        const seg = Math.max(st.B1, 1);
+        // Ровно 180°, чтобы обратный ход шёл по тому же клапану и не задевал фальц.
+        const foldBack = smoothstep(0, 0.16, fold01) * Math.PI;
+        let remaining = d;
+        let x = x0;
+        let z = z0;
+        let i = 0;
+        while (remaining > 1e-6 && i < 40) {
+          const step = Math.min(seg, remaining);
+          const ang = theta3In + (i % 2 ? foldBack : 0);
+          x += step * Math.cos(ang);
+          z -= step * Math.sin(ang);
+          remaining -= step;
+          i++;
+        }
+        return { x, z };
+      }
       return {
         x: x0 + (d - edge) * Math.cos(theta3In) + edge * Math.cos(theta3In + tuck),
         z: z0 - (d - edge) * Math.sin(theta3In) - edge * Math.sin(theta3In + tuck)
@@ -551,7 +640,10 @@
     const end = FFS.filmSpan(st, g);
     const cuts = [0, Math.max(0, g.s2 - 10), g.s2, g.s2 + st.B2 / 2, g.s4, g.s5,
       g.s5 + st.B2 / 2, g.s7, g.s8, end];
-    const ends = [...new Set(cuts.filter(x => x >= 0 && x <= end))];
+    if (g.b4Eff > st.B1) {
+      for (let s = g.s7 + st.B1; s < g.s8 - 0.05; s += st.B1) cuts.push(s);
+    }
+    const ends = [...new Set(cuts.filter(x => x >= 0 && x <= end))].sort((a, b) => a - b);
     const points = ends.map(x => FFS.evalProfile(x, fold, st, g));
     for (let i = 0; i + 1 < points.length; i++) {
       const a = points[i], b = points[i + 1];
@@ -594,6 +686,11 @@
       if (i === 6) {
         if (g.seamS1 > a && g.seamS1 < b) set.add(g.seamS1);
         if (g.s8 > a && g.s8 < b) set.add(g.s8);
+        if (g.b4Eff > st.B1) {
+          for (let s = g.s7 + st.B1; s < g.s8 - 0.05; s += st.B1) {
+            if (s > a && s < b) set.add(s);
+          }
+        }
       }
       const nSub = (i === 0 || i === 3 || i === 6) ? 10 : 3;
       for (let k = 1; k < nSub; k++) {

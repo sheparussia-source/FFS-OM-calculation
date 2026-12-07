@@ -311,3 +311,137 @@ test('1020 and 1030 mm webs fold without crossing at every quarter percent', () 
   const s = order({ autoB4: false, autoB: true, B1: 373, B2: 269, B3: 41, B4: 368, T1: 124, T2: 11 });
   assert.ok(F.profileIntersection(s, F.getGeom(s), 1));
 });
+
+test('dragging S3 onto S1 does not write 0 or jump to the B4 edge', () => {
+  const s = order({ B: 940, S3: true, S3off: 10 });
+  const g = F.getGeom(s);
+  assert.equal(g.channel.width, 10);
+  assert.equal(g.backOverlap, 60);
+  const drag = F.seamDragOffset(s, 'S3', -10);
+  assert.equal(drag.atS1, true);
+  assert.equal(F.formatS3Shift({ S3off: drag.off, S3atS1: true }), 'на S1');
+  assert.notEqual(F.formatS3Shift({ S3off: drag.off, S3atS1: true }), '0');
+  const moved = order({ ...s, S3off: drag.off, S3atS1: true });
+  const gm = F.getGeom(moved);
+  assert.equal(gm.seamS3, gm.seamS1);
+  assert.notEqual(gm.seamS3, gm.s8);
+
+  const typed = F.readS3Shift('0', { S3off: 10, S3atS1: false });
+  assert.equal(typed.S3atS1, false);
+  assert.equal(typed.S3off, 0);
+  const edge = F.getGeom(order({ B: 940, S3: true, S3off: 0 }));
+  assert.equal(edge.seamS3, edge.s8);
+  assert.equal(edge.channel.width, 60);
+
+  const fromEdge = order({ B: 940, S3: true, S3off: 0 });
+  const ge = F.getGeom(fromEdge);
+  const back = F.seamDragOffset(fromEdge, 'S3', ge.seamS1 - ge.seamS3);
+  const parked = order({ ...fromEdge, S3off: back.off, S3atS1: back.atS1 });
+  assert.equal(F.getGeom(parked).seamS3, F.getGeom(parked).seamS1);
+});
+
+test('plus tolerance keeps Small, Medium and Large on the same gusset rule', () => {
+  const ski = values => F.evalPolytexTooling(order({ B2tolM: -6, B2tolP: 6, ...values }));
+  const small = ski({ B1: 210, B2: 120 });
+  const medium = ski({ B1: 290, B2: 200 });
+  const large = ski({ B1: 320, B2: 290 });
+  for (const row of [small, medium, large]) {
+    assert.equal(row.cls, 'pill-warn');
+    assert.doesNotMatch(row.text, /вне/);
+  }
+  assert.match(small.text, /маленькие/);
+  assert.match(medium.text, /средние/);
+  assert.match(large.text, /большие/);
+  assert.match(ski({ B1: 250, B2: 115 }).text, /маленькие/);
+  assert.match(ski({ B1: 300, B2: 195 }).text, /средние/);
+  assert.match(ski({ B1: 320, B2: 285 }).text, /большие/);
+  assert.match(ski({ B1: 210, B2: 121 }).text, /вне/);
+});
+
+test('perforation on a gusset uses the emboss error ink', () => {
+  const s = order({ perfOn: true, P: [200], perfW: 25 });
+  const g = F.getGeom(s);
+  const onGusset = F.getStripBounds(200, 25, 'left');
+  assert.equal(F.perfStripIsError(s, onGusset, g), true);
+  assert.equal(F.perfDrawInk(s, onGusset, g), F.EMBOSS_ERROR_INK);
+  assert.equal(F.EMBOSS_ERROR_INK.line, '#dc2626');
+  assert.equal(F.perfDrawInk({ ...s, perfAllowGusset: true }, onGusset, g), F.PERF_OK_INK);
+  const onFace = F.getStripBounds(400, 25, 'left');
+  assert.equal(F.perfDrawInk(s, onFace, g), F.PERF_OK_INK);
+});
+
+test('a 20 mm artwork shift is a shift, and the search covers it', () => {
+  const shifted = (bins) => {
+    const left = [];
+    const right = [];
+    for (let i = 0; i < 40; i++) {
+      left.push([i * 4, 30, 80]);
+      right.push(i >= bins ? [(i - bins) * 4, 30, 80] : [250, 250, 250]);
+    }
+    return F.measureSeamShift(left, right);
+  };
+  assert.equal(shifted(2).shiftMm, 4);
+  assert.equal(shifted(2).colorsMatch, true);
+  assert.equal(shifted(10).shiftMm, 20);
+  assert.equal(shifted(10).colorsMatch, true);
+  const row = F.describeSeamArtwork(true, 20, false)[0];
+  assert.equal(row.status, 'warn');
+  assert.match(row.text, /смещён на 20 мм/);
+  assert.doesNotMatch(row.text, /не совпадает/);
+  const four = F.describeSeamArtwork(true, 4, false)[0];
+  assert.equal(four.status, 'warn');
+  assert.match(four.text, /смещён на 4 мм/);
+  const left = [];
+  const right = [];
+  for (let i = 0; i < 40; i++) {
+    left.push([i * 4, 0, 0]);
+    right.push([0, 0, 220]);
+  }
+  assert.equal(F.measureSeamShift(left, right).colorsMatch, false);
+  assert.match(F.describeSeamArtwork(false, 0, false)[0].text, /не совпадает/);
+});
+
+test('a value outside the field limit is reported as replaced by that limit', () => {
+  assert.equal(F.replacedByLimit(0, 150, 2500), 150);
+  assert.equal(F.replacedByLimit(-20, 150, 2500), 150);
+  assert.equal(F.replacedByLimit(99999, 150, 2500), 2500);
+  assert.equal(F.replacedByLimit(40, 0, 30), 30);
+  assert.equal(F.replacedByLimit(700, 150, 2500), null);
+  assert.equal(F.replacedByLimit(150, 150, 2500), null);
+  assert.equal(F.limitReplacementNote('A · Длина пакета, шаг отреза', '0', 150),
+    'Поле A · Длина пакета, шаг отреза. 0 заменено на предел 150.');
+  assert.match(F.limitReplacementNote('Допуск B2, плюс, мм', '40', 30), /40 заменено на предел 30/);
+});
+
+test('an old preset without auto B4 keeps the written valve', () => {
+  const raw = F.cloneDefaultState();
+  raw.B = 900;
+  raw.B4 = 180;
+  delete raw.autoB4;
+  const kept = F.sanitizeState(raw);
+  assert.equal(kept.autoB4, false);
+  assert.equal(kept.B4, 180);
+  assert.notEqual(kept.B4, 170);
+
+  const modern = F.sanitizeState({ ...F.cloneDefaultState(), B: 900, B4: 180, autoB4: true });
+  assert.equal(modern.autoB4, true);
+  assert.equal(modern.B4, 170);
+
+  const blank = F.cloneDefaultState();
+  delete blank.autoB4;
+  delete blank.B4;
+  assert.equal(F.sanitizeState(blank).autoB4, true);
+});
+
+test('a 1500 mm web with auto B4 stays uncrossed through the fold', () => {
+  const s = order({ B: 1500 });
+  assert.ok(s.B4 > s.B1);
+  const g = F.getGeom(s);
+  for (let i = 0; i <= 400; i++) {
+    assert.equal(F.profileIntersection(s, g, i / 400), null);
+  }
+  for (const x of [0, g.s7, g.s7 + s.B1, g.s8, s.B]) {
+    const flat = F.evalProfile(x, 0, s, g);
+    assert.ok(Math.abs(flat.x - x + g.xCenter) < 1e-6 && flat.z === 0);
+  }
+});
