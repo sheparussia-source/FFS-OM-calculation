@@ -17,7 +17,7 @@
   };
   let exampleTitle = 'Учебный пример';
   // 35 мм — текущий шаг форсунок станка. Только текст справки, не формула положения шва.
-  const nozzlePitchNote = 'Шаг форсунок станка 35 мм, только справка. Это не ошибка и швы от этого шага не сдвигаются. Положение швов S2 и S3 задаётся сдвигом. Сдвиг S3 0 мм ставит шов на край внутреннего клапана B4.';
+  const nozzlePitchNote = 'Номинал соседних швов 35 мм, S3 и S1 70 мм. Отклонение активных швов - предупреждение, не ошибка, координаты сами не сдвигаются. Сдвиг S3 0 мм, набранный руками, ставит шов на край внутреннего клапана B4.';
   let savedState, savedArtwork, orderExample = false, storedOnlyInSession = false;
   let currentChecks = [];
 
@@ -222,8 +222,14 @@
       const coords = strips.flatMap((v, i) => v === null ? [] : [`${prefix}${i + 1} = ${mm(v)}`]);
       items.push([label, `${coords.join(' · ') || 'Координаты не заданы'}. Ширина ${mm(width)}. Привязка ${align === 'center' ? 'по центру' : 'по краю'}.`]);
     }
-    if (s.cutExtOn) items.push(['Внешние разрезы', `C1 = ${mm(s.C1)} · D1 = ${mm(s.D1)} · ${s.cutExtPat}`]);
-    if (s.cutIntOn) items.push(['Внутренние разрезы', `C2 = ${mm(s.C2)} · D2 = ${mm(s.D2)} · ${s.cutIntPat}`]);
+    if (s.cutExtOn) {
+      const parsed = FFS.parseMatrix(s.cutExtPat);
+      if (parsed.ok && !parsed.empty) items.push(['Внешние разрезы', `C1 = ${mm(s.C1)} · D1 = ${mm(s.D1)} · ${s.cutExtPat}`]);
+    }
+    if (s.cutIntOn) {
+      const parsed = FFS.parseMatrix(s.cutIntPat);
+      if (parsed.ok && !parsed.empty) items.push(['Внутренние разрезы', `C2 = ${mm(s.C2)} · D2 = ${mm(s.D2)} · ${s.cutIntPat}`]);
+    }
     if (s.fgOn) items.push(['Тиснение в клапане', `F = ${mm(s.F)} · G = ${mm(s.G)}`]);
     if (s.pmOn) items.push(['Фотометка', `размер ${number(s.pmW)} × ${mm(s.pmH)}, от кромки T1 ${mm(s.pmX)}, от верхнего края ${mm(s.pmY)}`]);
     return items.length ? items : [['Обработка', 'Выключена']];
@@ -248,13 +254,8 @@
       sizeList.append(pair);
     }
     const schemeName = s.scheme === 'A2' ? 'A2, печать перевёрнута на 180°' : 'A1, печать прямо';
-    const diff = Math.round((s.B - g.sumB) * 10) / 10;
-    const balance = Math.abs(diff) < 0.5
-      ? `Ширина B сходится с суммой участков, ${mm(s.B)}`
-      : (diff < 0 ? `Полотно короче суммы участков на ${mm(-diff)}` : `Полотно длиннее суммы участков на ${mm(diff)}`);
-    const back = g.backOverlap < -0.5
-      ? `Зазор между клапанами ${mm(-g.backOverlap)}`
-      : (g.backOverlap > 0.5 ? `Нахлёст клапанов B3 и B4 ${mm(g.backOverlap)}, это не ошибка` : 'Тыл сходится с клапанами, фальцы сходятся с лицом');
+    const balance = FFS.assessWidthBalance(s.B, g.sumB).printText;
+    const back = FFS.assessBackClosure(g.backOverlap).printText;
     const tooling = FFS.evalPolytexTooling(s);
     const facts = [
       ['Ширина B', balance],
@@ -265,7 +266,7 @@
     if (channelInfo) facts.push(['Воздушный клапан', channelInfo.text]);
     const coords = element('p', `Размеры в мм. Отсчёт шва идёт от наружного края кромки T1, это не отдельная ось. По длине отсчёт от верхнего края. Ориентация печати ${schemeName}. Кромка T1 ${s.t1InB3 ? 'входит' : 'не входит'} в клапан B3. Кромка T1 на чертеже ${s.mirror2d ? 'справа' : 'слева'}.`);
     const status = checkStatus(currentChecks);
-    const findings = currentChecks.filter(row => row.status !== 'muted').map(row => [severity(row), `${row.label} · ${row.text}`]);
+    const findings = currentChecks.filter(row => row.status !== 'muted' && row.print !== false).map(row => [severity(row), `${row.label} · ${row.text}`]);
     const notes = currentChecks.filter(row => row.status === 'muted').map(row => [severity(row), `${row.label} · ${row.text}`]);
     const children = [heading, sub, drawing, sizeList, coords,
       element('h2', 'Швы и обработка'), printRows(printOperations(s, g)),

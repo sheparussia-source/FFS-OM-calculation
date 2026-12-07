@@ -282,11 +282,12 @@
         if (v === null) return;
         const st = FFS.getStripBounds(v, S.embW, S.embAlign);
         if (st.right < 0 || st.left > S.B) return;
+        const ink = FFS.embossDrawInk(S, st, gm);
         const x0 = sx(st.left), w = sx(S.embW);
         g2.save();
-        g2.fillStyle = 'rgba(71,85,105,0.24)';
+        g2.fillStyle = ink ? ink.fill : 'rgba(71,85,105,0.24)';
         g2.fillRect(x0, 0, w, TH);
-        g2.strokeStyle = 'rgba(51,65,85,0.6)';
+        g2.strokeStyle = ink ? ink.hatch : 'rgba(51,65,85,0.6)';
         g2.lineWidth = 2;
         g2.beginPath();
         for (let y = -w; y < TH; y += 16) { g2.moveTo(x0, y); g2.lineTo(x0 + w, y + w); }
@@ -300,10 +301,12 @@
         if (v === null) return;
         const pst = FFS.getStripBounds(v, S.perfW, S.perfAlign || 'left');
         if (pst.right < 0 || pst.left > S.B) return;
+        const ink = FFS.perfDrawInk(S, pst, gm);
+        const bad = ink === FFS.EMBOSS_ERROR_INK;
         const x0 = sx(pst.left), w = sx(S.perfW);
-        g2.fillStyle = 'rgba(37,99,235,0.14)';
+        g2.fillStyle = ink.fill;
         g2.fillRect(x0, 0, w, TH);
-        g2.fillStyle = '#1d4ed8';
+        g2.fillStyle = bad ? ink.line : ink.dot;
         for (let y = 12; y < TH - 12; y += 22) {
           for (let x = x0 + 6; x < x0 + w - 4; x += 14) g2.fillRect(x, y, 4, 4);
         }
@@ -311,7 +314,9 @@
     }
 
     const drawTexCut = (cm, dm, pat, col) => {
-      const { cols, rows } = FFS.parseMatrix(pat);
+      const parsed = FFS.parseMatrix(pat);
+      if (!parsed.ok || parsed.empty) return;
+      const { cols, rows } = parsed;
       const dxMm = 7, dyMm = 14, lenMm = 9;
       g2.strokeStyle = col; g2.lineWidth = 5;
       for (let c = 0; c < cols; c++) {
@@ -450,16 +455,24 @@
     const ox = W / 2 - ((minX + maxX) / 2) * sc;
     const oy = H / 2 + ((minZ + maxZ) / 2) * sc;
 
-    const intersection = FFS.profileIntersection(S, g, f);
+    const crossing = FFS.profileSelfCrossing(S, g, f);
+    const geometryHit = crossing && crossing.kind === 'geometry' ? crossing : null;
     const warning = $('warn-profile');
-    warning.hidden = !intersection;
-    if (bagMesh) bagMesh.visible = !intersection;
+    warning.textContent = FFS.PROFILE_CROSSING_TEXT;
+    warning.hidden = !(geometryHit || (FFS.ui && FFS.ui.profileCrossingActive));
     gx.lineWidth = 2.2;
     for (let i = 0; i < pts.length - 1; i++) {
       const a = pts[i], b = pts[i + 1];
       if (Math.abs(b.s - a.s) < 1e-4) continue;
       const mid = (a.s + b.s) / 2;
-      if (mid < g.s2) gx.strokeStyle = '#fb923c';
+      const marked = geometryHit && geometryHit.segments.some(span => {
+        const lo = Math.min(span[0], span[1]);
+        const hi = Math.max(span[0], span[1]);
+        return mid > lo && mid < hi;
+      });
+      gx.lineWidth = marked ? 3.4 : 2.2;
+      if (marked) gx.strokeStyle = '#b45309';
+      else if (mid < g.s2) gx.strokeStyle = '#fb923c';
       else if (mid < g.s4) gx.strokeStyle = '#10b981';
       else if (mid <= g.s5) gx.strokeStyle = '#60a5fa';
       else if (mid <= g.s7) gx.strokeStyle = '#10b981';
@@ -469,10 +482,10 @@
       gx.lineTo(ox + b.x * sc, oy - b.z * sc);
       gx.stroke();
     }
-    if (intersection) {
-      gx.fillStyle = '#ef4444';
+    if (geometryHit) {
+      gx.fillStyle = '#b45309';
       gx.beginPath();
-      gx.arc(ox + intersection.x * sc, oy - intersection.z * sc, 4, 0, Math.PI * 2);
+      gx.arc(ox + geometryHit.x * sc, oy - geometryHit.z * sc, 4, 0, Math.PI * 2);
       gx.fill();
     }
     const filmB = FFS.filmSpan(S, g);

@@ -49,7 +49,10 @@
     const seamS2 = seamS1 + st.S2off;
     const seamErrors = [];
     for (const [name, x] of [['S1', seamS1], ['S2', seamS2], ['S3', seamS3]]) {
-      if (st[name] && (x < 0 || x > st.B)) seamErrors.push(`${name} на ${FFS.formatNum(x)} мм, это вне полотна от 0 до ${FFS.formatNum(st.B)} мм`);
+      if (st[name] && (x < 0 || x > st.B)) {
+        const out = x > st.B ? x - st.B : -x;
+        seamErrors.push(`${name} на ${FFS.formatNum(x)} мм, вне полотна 0-${FFS.formatNum(st.B)} мм, выход ${FFS.formatNum(out)} мм`);
+      }
     }
     const channel = st.S1 && st.S3 && Math.min(seamS1, seamS3) >= 0 && Math.max(seamS1, seamS3) <= st.B
       ? { left: Math.min(seamS1, seamS3), right: Math.max(seamS1, seamS3), width: Math.abs(seamS3 - seamS1) }
@@ -57,15 +60,32 @@
     return { channel, seamErrors, sumB, s1L, b3Net, b4Eff, s2, s4, s5, s7, s8, xCenter, halfPerim, backOverlap, seamS1, seamS2, seamS3 };
   };
 
-  // Режим продукта выставляет швы. 70 мм - стандарт воздушного клапана при выборе режима,
-  // не шаг форсунок. Ноль, набранный потом руками, по-прежнему край B4. Авто B и авто B4 не трогает.
+  // Режим продукта выставляет швы. 70 мм пишется один раз в момент включения режима.
+  // Повторный вызов на уже включённом режиме ручной сдвиг не затирает.
+  // Ноль, набранный потом руками, по-прежнему край B4. Авто B и авто B4 не трогает.
   FFS.applyProductMode = function (S, mode) {
     const st = S || FFS.state;
-    st.productMode = mode === 'channel' ? 'channel' : 'one';
+    const next = mode === 'channel' ? 'channel' : 'one';
+    const entering = next === 'channel' && st.productMode !== 'channel';
+    st.productMode = next;
     st.S1 = true;
     st.S2 = false;
-    st.S3 = st.productMode === 'channel';
-    if (st.productMode === 'channel') {
+    st.S3 = next === 'channel';
+    if (entering) {
+      st.S3off = 70;
+      st.S3atS1 = false;
+    }
+    return st;
+  };
+
+  // Галочка S3 ставит 70 только в момент включения, не при каждой правке.
+  FFS.dragRightGusset = function (b2, rawDx) {
+    return b2 + rawDx / 2;
+  };
+
+  FFS.armS3Shift = function (S, enabledNow, enabledBefore) {
+    const st = S || FFS.state;
+    if (enabledNow && !enabledBefore) {
       st.S3off = 70;
       st.S3atS1 = false;
     }
@@ -80,16 +100,130 @@
     if (!(st.S1 && st.S3)) return null;
     const width = geom.channel ? geom.channel.width : Math.abs(geom.seamS3 - geom.seamS1);
     const overlap = `Нахлёст клапанов ${FFS.formatNum(geom.backOverlap)} мм`;
+    const outside = [];
+    if (st.S1 && (geom.seamS1 < 0 || geom.seamS1 > st.B)) outside.push('S1');
+    if (st.S3 && (geom.seamS3 < 0 || geom.seamS3 > st.B)) outside.push('S3');
     const noAir = width < 0.5;
     const channel = noAir
       ? `Воздушный клапан S1-S3 ${FFS.formatNum(width)} мм, воздушного зазора нет`
       : `Воздушный клапан S1-S3 ${FFS.formatNum(width)} мм`;
+    if (outside.length) {
+      return {
+        status: 'err',
+        label: 'Воздушный клапан',
+        text: `${channel}. Шов ${outside.join(' и ')} вне полотна 0-${FFS.formatNum(st.B)} мм, конфигурация недопустима. ${overlap}`,
+        width
+      };
+    }
     return {
       status: noAir ? 'warn' : 'ok',
       label: 'Воздушный клапан',
       text: `${channel}. ${overlap}`,
       width
     };
+  };
+
+  // Погрешность float для шага и совпадения швов. Допуск 0.5 мм сюда не входит.
+  FFS.FLOAT_MM = 1e-6;
+
+  FFS.formatFoldPct = function (value) {
+    const stepped = Math.round(Number(value) * 2) / 2;
+    if (!Number.isFinite(stepped)) return '';
+    return Number.isInteger(stepped) ? String(stepped) : stepped.toFixed(1);
+  };
+
+  FFS.seamPitchWarnings = function (S, g) {
+    const st = S || FFS.state;
+    const geom = g || FFS.getGeom(st);
+    const pos = {};
+    if (st.S1) pos.S1 = geom.seamS1;
+    if (st.S2) pos.S2 = geom.seamS2;
+    if (st.S3) pos.S3 = geom.seamS3;
+    const pairs = [];
+    if (pos.S3 != null && pos.S2 != null) pairs.push(['S3', 'S2', 35, pos.S3, pos.S2, 'S2off']);
+    if (pos.S2 != null && pos.S1 != null) pairs.push(['S2', 'S1', 35, pos.S2, pos.S1, 'S2off']);
+    if (pos.S3 != null && pos.S1 != null) pairs.push(['S3', 'S1', 70, pos.S3, pos.S1, 'S3off']);
+    const rows = [];
+    for (const [a, b, nominal, xa, xb, field] of pairs) {
+      const fact = Math.abs(xa - xb);
+      const delta = fact - nominal;
+      if (Math.abs(delta) <= FFS.FLOAT_MM) continue;
+      rows.push({
+        label: `Шаг швов ${a}-${b}`,
+        status: 'warn',
+        field,
+        text: `Номинал ${FFS.formatNum(nominal)} мм, факт ${FFS.formatNum(fact)} мм, отклонение ${FFS.formatNum(delta)} мм. Координаты не сдвигаются.`
+      });
+    }
+    return rows;
+  };
+
+  FFS.seamCoincidenceWarnings = function (S, g) {
+    const st = S || FFS.state;
+    const geom = g || FFS.getGeom(st);
+    const names = ['S1', 'S2', 'S3'].filter(name => st[name]);
+    const same = (a, b) => Math.abs(geom['seam' + a] - geom['seam' + b]) <= FFS.FLOAT_MM;
+    if (names.length === 3 && same('S1', 'S2') && same('S2', 'S3')) {
+      return [{
+        label: 'Совпадение швов S1, S2 и S3',
+        status: 'warn',
+        field: 'S2off',
+        text: `Все три активных шва в одной точке, ${FFS.formatNum(geom.seamS1)} мм от края T1. Это предупреждение, координаты не сдвигаются.`
+      }];
+    }
+    const rows = [];
+    for (let i = 0; i < names.length; i++) {
+      for (let j = i + 1; j < names.length; j++) {
+        const a = names[i], b = names[j];
+        if (!same(a, b)) continue;
+        rows.push({
+          label: `Совпадение швов ${a} и ${b}`,
+          status: 'warn',
+          field: b === 'S1' ? 'S3off' : b + 'off',
+          text: `Швы ${a} и ${b} в одной точке, ${FFS.formatNum(geom['seam' + a])} мм от края T1. Это предупреждение, координаты не сдвигаются.`
+        });
+      }
+    }
+    return rows;
+  };
+
+  FFS.assessWidthBalance = function (B, sumB) {
+    const raw = B - sumB;
+    const ok = Math.abs(raw) < 0.5;
+    if (ok) {
+      return {
+        status: 'ok',
+        raw,
+        badge: `B сходится с суммой участков: ${FFS.formatNum(B)} мм`,
+        listText: '',
+        printText: `Ширина B сходится с суммой участков, ${FFS.formatNum(B)} мм`
+      };
+    }
+    const side = raw < 0 ? 'полотно короче суммы' : 'полотно длиннее суммы';
+    const signed = `${raw > 0 ? '+' : ''}${FFS.formatNum(raw)}`;
+    return {
+      status: 'err',
+      raw,
+      badge: `B не сходится: ${signed} мм, ${side}`,
+      listText: `${side}: сумма участков ${FFS.formatNum(sumB)} мм, ширина B ${FFS.formatNum(B)} мм`,
+      printText: raw < 0
+        ? `Полотно короче суммы участков на ${FFS.formatNum(-raw)} мм`
+        : `Полотно длиннее суммы участков на ${FFS.formatNum(raw)} мм`
+    };
+  };
+
+  FFS.assessBackClosure = function (overlap) {
+    if (overlap < -0.5) {
+      const gap = -overlap;
+      const text = `Между клапанами зазор ${FFS.formatNum(gap)} мм`;
+      return { status: 'err', kind: 'gap', overlap, badge: text, listText: text, printText: text };
+    }
+    if (overlap > 0.5) {
+      const text = `Нахлёст клапанов B3 и B4 ${FFS.formatNum(overlap)} мм, это не ошибка`;
+      return { status: 'ok', kind: 'overlap', overlap, badge: text, listText: text, printText: text };
+    }
+    const text = 'Тыл сходится с клапанами, фальцы сходятся с лицом';
+    return { status: 'ok', kind: 'closed', overlap, badge: text, listText: text, printText: text };
   };
 
   // Подпись поля, когда шов стоит на S1. Цифра 0 в этом поле занята краем B4.
@@ -148,10 +282,30 @@
     return { on: !!st.transOn, topEnd, botStart, dz, safeTop, safeBot, effA };
   };
 
+  // Предел отрисовки уже был в старом clamp: 10 столбцов и 20 рядов. Это не предел станка.
+  FFS.MATRIX_DRAW_LIMIT = { cols: 10, rows: 20 };
+
   FFS.parseMatrix = function (str) {
-    const m = String(str || '3x6').match(/(\d+)\s*[xх×*]\s*(\d+)/i);
-    if (!m) return { cols: 3, rows: 6 };
-    return { cols: clamp(+m[1], 1, 10), rows: clamp(+m[2], 1, 20) };
+    const text = String(str ?? '').trim();
+    if (!text) return { ok: true, empty: true, cols: 0, rows: 0 };
+    const m = text.match(/(\d+)\s*[xх×*]\s*(\d+)/i);
+    if (!m) return { ok: false, empty: false, cols: 0, rows: 0, reason: 'format' };
+    const cols = +m[1];
+    const rows = +m[2];
+    if (!(cols >= 1) || !(rows >= 1)) return { ok: false, empty: false, cols: 0, rows: 0, reason: 'format' };
+    const limit = FFS.MATRIX_DRAW_LIMIT;
+    if (cols > limit.cols || rows > limit.rows) {
+      return { ok: false, empty: false, cols, rows, reason: 'draw-limit' };
+    }
+    return { ok: true, empty: false, cols, rows };
+  };
+
+  FFS.matrixErrorText = function (parsed) {
+    if (parsed && parsed.reason === 'draw-limit') {
+      const limit = FFS.MATRIX_DRAW_LIMIT;
+      return `Сетка ${parsed.cols}x${parsed.rows} не рисуется. В программе уже стоял предел отрисовки ${limit.cols} столбцов и ${limit.rows} рядов, чтобы лист не завис. Это не предел станка. Строка остаётся в поле.`;
+    }
+    return 'Сетка не разобрана. Нужна запись вроде 3x6, 3х6, 3×6 или 3*6. Сетка не рисуется и не подставляется. Строка остаётся в поле.';
   };
 
   FFS.evalPolytexTooling = function (S) {
@@ -163,7 +317,7 @@
     const limits = 'Маленькие: тело пакета минимум 210 мм, фальцовка максимум в развороте 120 мм. Средние: тело пакета минимум 290 мм, фальцовка максимум в развороте 200 мм. Большие: тело пакета минимум 320 мм, фальцовка максимум в развороте 290 мм.';
     const pack = (cls, text, detail, meaning) => ({
       cls, text, detail,
-      hint: `Оснастка станка Polytex по ширине лица B1 и фальца B2 с плюсовым допуском. ${limits} ${meaning}`
+      hint: `Оснастка станка Polytex по ширине лица B1 и глубине одного фальца B2, не по 2·B2, с плюсовым допуском. ${limits} ${meaning}`
     });
     // Одинаково для трёх классов: лицо B1 не ниже минимума, номинальный фальц B2 не выше максимума.
     // Плюсовой допуск сверх максимума класс не снимает, только предупреждает. Так уже было у средних.
@@ -236,6 +390,15 @@
     return FFS.perfStripIsError(st, b, g) ? FFS.EMBOSS_ERROR_INK : FFS.PERF_OK_INK;
   };
 
+  FFS.embossStripIsError = function (st, b, g) {
+    const web = st || FFS.state;
+    return b.left < 0 || b.right > web.B || FFS.stripHitsGusset(b, g);
+  };
+
+  FFS.embossDrawInk = function (st, b, g) {
+    return FFS.embossStripIsError(st, b, g) ? FFS.EMBOSS_ERROR_INK : null;
+  };
+
   FFS.pushStripHits = function (rows, name, b, st, g, allowGusset = false) {
     const tol = Math.max(Math.abs(st.B2tolM), Math.abs(st.B2tolP));
     if (b.left < 0 || b.right > st.B) {
@@ -305,7 +468,7 @@
           rows.push({
             label: `Тиснение E${active[k].i + 1} и E${active[k + 1].i + 1}`,
             status: 'err',
-            text: `Перекрытие ${Math.round(active[k].b.right - active[k + 1].b.left)} мм, полосы заехали друг на друга и стоят рядом на полотне, не по номеру`
+            text: `Перекрытие ${FFS.formatNum(active[k].b.right - active[k + 1].b.left)} мм, полосы заехали друг на друга и стоят рядом на полотне, не по номеру`
           });
         }
       }
@@ -370,9 +533,16 @@
 
     const cutBox = (pat, cx, cy) => {
       const parsed = FFS.parseMatrix(pat);
+      if (!parsed.ok || parsed.empty) return null;
       const halfW = ((parsed.cols - 1) * 7) / 2;
       const h = (parsed.rows - 1) * 14 + 9;
       return { x0: cx - halfW, x1: cx + halfW, y0: cy, y1: cy + h };
+    };
+    const noteMatrix = (label, pat) => {
+      const parsed = FFS.parseMatrix(pat);
+      if (parsed.ok) return parsed;
+      rows.push({ label, status: 'err', print: false, field: label.includes('C2') ? 'cutIntPat' : 'cutExtPat', text: FFS.matrixErrorText(parsed) });
+      return null;
     };
     if (st.pmOn) {
       FFS.markExtent(rows, 'Фотометка', st.pmX, st.pmX + st.pmW, st.pmY, st.pmY + st.pmH, st);
@@ -384,14 +554,20 @@
     };
     const outer = [g.s1L, g.s2], inner = [g.s7, g.s8];
     if (st.cutExtOn) {
-      const box = cutBox(st.cutExtPat, st.C1, st.D1);
-      FFS.markExtent(rows, 'Внешние разрезы C1/D1', box.x0, box.x1, box.y0, box.y1, st);
-      checkFlap('Внешние разрезы C1/D1', box.x0, box.x1, [outer]);
+      const parsed = noteMatrix('Внешние разрезы C1/D1', st.cutExtPat);
+      const box = parsed && !parsed.empty ? cutBox(st.cutExtPat, st.C1, st.D1) : null;
+      if (box) {
+        FFS.markExtent(rows, 'Внешние разрезы C1/D1', box.x0, box.x1, box.y0, box.y1, st);
+        checkFlap('Внешние разрезы C1/D1', box.x0, box.x1, [outer]);
+      }
     }
     if (st.cutIntOn) {
-      const box = cutBox(st.cutIntPat, st.C2, st.D2);
-      FFS.markExtent(rows, 'Внутренние разрезы C2/D2', box.x0, box.x1, box.y0, box.y1, st);
-      checkFlap('Внутренние разрезы C2/D2', box.x0, box.x1, [inner]);
+      const parsed = noteMatrix('Внутренние разрезы C2/D2', st.cutIntPat);
+      const box = parsed && !parsed.empty ? cutBox(st.cutIntPat, st.C2, st.D2) : null;
+      if (box) {
+        FFS.markExtent(rows, 'Внутренние разрезы C2/D2', box.x0, box.x1, box.y0, box.y1, st);
+        checkFlap('Внутренние разрезы C2/D2', box.x0, box.x1, [inner]);
+      }
     }
     if (st.fgOn) {
       checkFlap('Тиснение в клапане F/G', st.F - 14, st.F + 14, [outer, inner]);
@@ -418,14 +594,18 @@
         checkY('Фотометка (по Y)', st.pmY, st.pmY + st.pmH);
       }
       if (st.cutExtOn) {
-        const { rows: rExt } = FFS.parseMatrix(st.cutExtPat);
-        const hExt = (rExt - 1) * 14 + 9;
-        checkY('Внешние разрезы C1/D1', st.D1, st.D1 + hExt);
+        const ext = FFS.parseMatrix(st.cutExtPat);
+        if (ext.ok && !ext.empty) {
+          const hExt = (ext.rows - 1) * 14 + 9;
+          checkY('Внешние разрезы C1/D1', st.D1, st.D1 + hExt);
+        }
       }
       if (st.cutIntOn) {
-        const { rows: rInt } = FFS.parseMatrix(st.cutIntPat);
-        const hInt = (rInt - 1) * 14 + 9;
-        checkY('Внутренние разрезы C2/D2', st.D2, st.D2 + hInt);
+        const inn = FFS.parseMatrix(st.cutIntPat);
+        if (inn.ok && !inn.empty) {
+          const hInt = (inn.rows - 1) * 14 + 9;
+          checkY('Внутренние разрезы C2/D2', st.D2, st.D2 + hInt);
+        }
       }
       if (st.fgOn) {
         checkY('Тиснение в клапане F/G', st.G, st.G + 95);
@@ -541,6 +721,7 @@
     const st = S || FFS.state;
     const g = geometry || FFS.getGeom(st);
     const point = unfoldProfile(s, fold01, st, g);
+    if (point.pictureZ == null) point.pictureZ = 0;
     if (st.mirror2d) point.x = -point.x;
     return point;
   };
@@ -631,9 +812,94 @@
     const outZ = -gap * p1Out * Math.min(1.0, d / 10.0);
     return {
       x: x0 - d * Math.cos(theta3Out),
-      z: z0 - d * Math.sin(theta3Out) + outZ
+      z: z0 - d * Math.sin(theta3Out) + outZ,
+      pictureZ: outZ
     };
   }
+
+  // Самопересечение расчётного профиля. Текст предупреждения фиксирован.
+  // pictureZ - только зазор рисунка внешнего клапана, формулу хода не меняет.
+  FFS.PROFILE_CROSSING_TEXT = 'Обнаружено самопересечение расчётного профиля упаковки. Проверьте геометрические параметры';
+
+  // cross - отрезки пересекаются внутри. touch - касание в вершине или на краю.
+  // null - параллель, совмещение кромок или мимо. Соседние отрезки сюда не передаются.
+  FFS.classifySegmentPair = function (a, b, c, d) {
+    const dx = b.x - a.x, dz = b.z - a.z;
+    const ex = d.x - c.x, ez = d.z - c.z;
+    const det = dx * ez - dz * ex;
+    if (Math.abs(det) < 1e-8) return null;
+    const t = ((c.x - a.x) * ez - (c.z - a.z) * ex) / det;
+    const u = ((c.x - a.x) * dz - (c.z - a.z) * dx) / det;
+    const touch = 1e-6;
+    const on = v => v >= -touch && v <= 1 + touch;
+    if (!on(t) || !on(u)) return null;
+    const inside = v => v > touch && v < 1 - touch;
+    const point = { x: a.x + t * dx, z: a.z + t * dz, t, u };
+    point.kind = inside(t) && inside(u) ? 'cross' : 'touch';
+    return point;
+  };
+
+  function profileCuts(st, g, end) {
+    const cuts = [0, Math.max(0, g.s2 - 10), g.s2, g.s2 + st.B2 / 2, g.s4, g.s5,
+      g.s5 + st.B2 / 2, g.s7, g.s8, end];
+    if (g.b4Eff > st.B1) {
+      for (let s = g.s7 + st.B1; s < g.s8 - 0.05 && s < end; s += st.B1) cuts.push(s);
+    }
+    return [...new Set(cuts.filter(x => x >= 0 && x <= end + 1e-9))].sort((a, b) => a - b);
+  }
+
+  function firstCrossing(points) {
+    for (let i = 0; i + 1 < points.length; i++) {
+      const a = points[i], b = points[i + 1];
+      if ((b.x - a.x) * (b.x - a.x) + (b.z - a.z) * (b.z - a.z) < 1e-12) continue;
+      for (let j = i + 2; j + 1 < points.length; j++) {
+        const hit = FFS.classifySegmentPair(a, b, points[j], points[j + 1]);
+        if (!hit || hit.kind !== 'cross') continue;
+        return {
+          x: hit.x,
+          z: hit.z,
+          segments: [[a.s, b.s], [points[j].s, points[j + 1].s]]
+        };
+      }
+    }
+    return null;
+  }
+
+  function profilePoints(st, g, fold, end, geometric) {
+    return profileCuts(st, g, end).map(s => {
+      const p = FFS.evalProfile(s, fold, st, g);
+      return { s, x: p.x, z: geometric ? p.z - (p.pictureZ || 0) : p.z };
+    });
+  }
+
+  // kind geometry - профиль пакета длиной sumB без зазора рисунка сам себя пересёк.
+  // kind picture - пересечение есть только у рисунка: зазор слоёв или хвост полотна шире суммы.
+  // Касание, совмещение кромок и штатный нахлёст без пересечения отрезков сюда не попадают.
+  FFS.profileSelfCrossing = function (st, g, fold) {
+    const geom = g || FFS.getGeom(st);
+    const end = geom.sumB;
+    const geometric = firstCrossing(profilePoints(st, geom, fold, end, true));
+    if (geometric) return { kind: 'geometry', ...geometric };
+    const drawn = firstCrossing(profilePoints(st, geom, fold, end, false));
+    if (drawn) return { kind: 'picture', ...drawn };
+    const span = FFS.filmSpan(st, geom);
+    if (span > end + 1e-6) {
+      const extra = firstCrossing(profilePoints(st, geom, fold, span, false));
+      if (extra) return { kind: 'picture', ...extra };
+    }
+    return null;
+  };
+
+  FFS.profileCrossingWarning = function (st, g) {
+    const geom = g || FFS.getGeom(st);
+    for (let i = 0; i <= 200; i++) {
+      const hit = FFS.profileSelfCrossing(st, geom, i / 200);
+      if (hit && hit.kind === 'geometry') {
+        return { label: 'Профиль сечения', status: 'warn', text: FFS.PROFILE_CROSSING_TEXT };
+      }
+    }
+    return null;
+  };
 
   // The profile is piecewise linear between these creases and the outer layer ramp.
   FFS.profileIntersection = function (st, g, fold) {

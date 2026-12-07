@@ -1,0 +1,117 @@
+{
+  "audit": "FFS-OM-calculation",
+  "notPrototype": true,
+  "commit": "ee5d9b50878ba26a5bd5991b1067e3eaf4f09f62",
+  "branch": "main",
+  "liveSite": "https://sheparussia-source.github.io/FFS-OM-calculation/",
+  "liveBytesMatchLocal": {
+    "checkedAtUtc": "2026-12-07T14:45:00Z",
+    "files": [
+      "index.html",
+      "styles.css",
+      "js/geometry.js",
+      "js/app.js",
+      "js/canvas2d.js",
+      "js/scene3d.js",
+      "js/presets.js",
+      "js/orders.js",
+      "js/artwork.js",
+      "js/three-loader.js"
+    ],
+    "result": "byte-identical"
+  },
+  "node": "v22.23.5",
+  "browser": "Chrome headless 157, CDP, no puppeteer",
+  "units": "mm",
+  "seed": 20261207,
+  "seedRepeat": { "first2000Checksum": 97535807, "matched": true },
+  "checksumAll": 606051435,
+  "official": {
+    "file": "/agent/repos/FFS-OM-calculation/tests/calculator.test.cjs",
+    "tests": 21,
+    "pass": 21,
+    "fail": 0,
+    "exitCode": 0,
+    "note": "Внутри штатного файла уже есть прогон 60000 заказов. Он входит в эти 21, отдельно не складывался."
+  },
+  "independentOracle": {
+    "script": "/agent/repos/FFS-OM-calculation/audit/run-checks.cjs",
+    "fuzzCombinations": 100000,
+    "hostileCombinations": 5000,
+    "oracleComparisons": 105006,
+    "oracleMismatches": 0,
+    "filmSpanComparisons": 105006,
+    "filmSpanMismatches": 0,
+    "idempotent": 105006,
+    "profileChecks": 20000,
+    "profileMismatches": 0,
+    "intersectionChecksRandom": 2221,
+    "intersectionHitsRandom": 114,
+    "intersectionNote": "114 попаданий на случайных непроизводственных размерах. Именованные ширины 880, 940, 1020, 1030, 1500 дали 0 пересечений на 201 шаге каждая.",
+    "hostileFinite": 5000,
+    "coverGridT1eq8": { "bags": 252, "coverFails": 0 },
+    "coverWideT1Recorded": 7,
+    "coverWideT1Status": "снято вторым проходом, это не правило кромки 8 мм",
+    "namedProductionFolds": 5,
+    "namedCoverFails": 0,
+    "visualGapExtraMmOnBase": 0.284,
+    "technologySpacing": {
+      "triples": 21046,
+      "s3s1exactly70": 688,
+      "s2s1exactly35": 709,
+      "s3s2exactly35": 60,
+      "orderS3thenS2thenS1": 2409,
+      "onWebButNot35or70andNoSeamError": 6957
+    },
+    "raw": "/agent/repos/FFS-OM-calculation/audit/fuzz-summary.json"
+  },
+  "browserScenarios": {
+    "script": "/agent/repos/FFS-OM-calculation/audit/browser-check.cjs",
+    "count": 19,
+    "names": [
+      "boot",
+      "coords-default",
+      "b940",
+      "coords-940",
+      "radio-70",
+      "manual-zero",
+      "checkbox-s3-only",
+      "comma-empty-autos",
+      "example-830",
+      "mirror",
+      "fold",
+      "perf-ink",
+      "badge-gap",
+      "seam-outside",
+      "matrix",
+      "t1-in-b3",
+      "limits",
+      "console",
+      "three-status"
+    ],
+    "consoleErrors": 0,
+    "webglCanvasPresent": true,
+    "raw": "/agent/repos/FFS-OM-calculation/audit/browser-results.json",
+    "staleDomNote": "Чтение DOM в том же evaluate до requestAnimationFrame давало старый текст. Скриншоты после возврата evaluate уже показывают новый кадр. Это не баг запаздывания."
+  },
+  "confirmedProductFailures": {
+    "count": 7,
+    "ids": ["BUG-001", "BUG-002", "BUG-003", "BUG-004", "BUG-005", "BUG-006", "BUG-007"],
+    "bySeverity": { "CRITICAL": 0, "HIGH": 0, "MEDIUM": 2, "LOW": 5, "INFO": 5 }
+  },
+  "textbook": {
+    "B940_S3off10": {
+      "B4": 210,
+      "sum": 940,
+      "seamS1": 848,
+      "seamS3": 858,
+      "channelMm": 10,
+      "overlapMm": 60,
+      "pixelGapMatches10mm": true,
+      "screenshot": "02-b940-s3-10.png"
+    },
+    "S3off0_isB4edge": { "on940": { "seamS3": 908, "s8": 908, "channelMm": 60 } },
+    "radio70_on940": { "S3off": 70, "seamS3": 918, "insideWeb": true, "seamErrors": [] },
+    "halfMillimetre": { "B2": 120.25, "autoB4": 149.5, "rounded": false }
+  }
+}

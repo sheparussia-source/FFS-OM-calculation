@@ -388,7 +388,7 @@
   }
 
   FFS.updateFoldUI = function () {
-    const txt = Math.round(FFS.ui.foldPct) + '%';
+    const txt = FFS.formatFoldPct(FFS.ui.foldPct) + '%';
     $('fold-label').textContent = txt;
     $('xz-pct').textContent = 'тот же ' + txt;
     $('in-fold').value = FFS.ui.foldPct;
@@ -397,25 +397,24 @@
   FFS.updateBadgesAndSummary = function () {
     const S = FFS.state;
     const g = FFS.getGeom(S);
-    const diff = Math.round((S.B - g.sumB) * 10) / 10;
     const rows = [];
+    const balance = FFS.assessWidthBalance(S.B, g.sumB);
+    const back = FFS.assessBackClosure(g.backOverlap);
 
     const bb = $('badge-balance');
     bb.title = 'Сверка суммы участков с шириной B. Это не допуск мешка в работу.';
-    if (Math.abs(diff) < 0.5) {
+    if (balance.status === 'ok') {
       bb.className = 'pill pill-ok';
-      bb.textContent = `✓ B сходится с суммой участков: ${FFS.formatNum(S.B)} мм`;
+      bb.textContent = `В порядке. ${balance.badge}`;
     } else {
       bb.className = 'pill pill-err';
-      const signed = `${diff > 0 ? '+' : ''}${FFS.formatNum(diff)}`;
-      const side = diff < 0 ? 'полотно короче суммы' : 'полотно длиннее суммы';
-      bb.textContent = `⚠ B не сходится: ${signed} мм, ${side}`;
+      bb.textContent = `Ошибка. ${balance.badge}`;
       const advice = S.autoB4
         ? 'Авто клапана B4 включено, нехватка или лишек остаются в клапане B4.'
         : 'Проверьте B или включите авто ширины B.';
       rows.push({
         label: 'Ширина полотна B', status: 'err', field: 'B',
-        text: `${side}: сумма участков ${FFS.formatNum(g.sumB)} мм, ширина B ${FFS.formatNum(S.B)} мм. ${advice}`
+        text: `${balance.listText}. ${advice}`
       });
     }
 
@@ -432,10 +431,9 @@
       errs3d.push(`Фальц B2 ${FFS.formatNum(S.B2)} мм не входит в лицо B1 ${FFS.formatNum(S.B1)} мм.`);
       rows.push({ label: 'Глубина фальца B2', status: 'err', field: 'B2', text: 'Фальц не помещается по ширине лица. Уменьшите B2 или проверьте B1.' });
     }
-    const backGap = Math.round(Math.abs(g.backOverlap) * 10) / 10;
-    if (g.backOverlap < -0.5) {
-      errs3d.push(`Тыл не закрывается. Между клапанами зазор ${FFS.formatNum(backGap)} мм.`);
-      rows.push({ label: 'Тыл пакета', status: 'err', field: 'B3', text: `Между клапанами зазор ${FFS.formatNum(backGap)} мм. Проверьте внешний клапан B3 и внутренний клапан B4.` });
+    if (back.status === 'err') {
+      errs3d.push(`Тыл не закрывается. ${back.listText}.`);
+      rows.push({ label: 'Тыл пакета', status: 'err', field: 'B3', text: `${back.listText}. Проверьте внешний клапан B3 и внутренний клапан B4.` });
     }
     if (g.b3Net > S.B1) {
       errs3d.push(`Внешний клапан B3 ${FFS.formatNum(g.b3Net)} мм шире лица B1 ${FFS.formatNum(S.B1)} мм.`);
@@ -452,40 +450,47 @@
       const field = name === 'S2' ? 'S2off' : name === 'S3' ? 'S3off' : 'S1';
       rows.push({ label: `Продольный шов ${name}`, status: 'err', text, field });
     }
-    if (S.S1 && S.S2 && Math.abs(g.seamS2 - g.seamS1) < 0.5 && g.seamS1 >= 0 && g.seamS1 <= S.B) {
-      rows.push({ label: 'Швы S1 и S2', status: 'warn', field: 'S2off', text: `Оба на ${FFS.formatNum(g.seamS1)} мм от края T1. Сдвиг S2 сейчас ${FFS.formatNum(S.S2off)} мм, швы лежат друг на друге.` });
-    }
+    rows.push(...FFS.seamPitchWarnings(S, g));
+    rows.push(...FFS.seamCoincidenceWarnings(S, g));
+    const profileWarn = FFS.profileCrossingWarning(S, g);
+    FFS.ui.profileCrossingActive = !!profileWarn;
+    if (profileWarn) rows.push(profileWarn);
     const channelInfo = FFS.describeChannel(S, g);
     if (channelInfo) {
       rows.push({ label: channelInfo.label, status: channelInfo.status, field: 'S3off', text: channelInfo.text });
     }
-    const channelNote = channelInfo
-      ? (channelInfo.width < 0.5
-        ? '. Воздушный клапан: воздушного зазора нет'
-        : `. Воздушный клапан: ${FFS.formatNum(channelInfo.width)} мм`)
-      : '';
+    const channelNote = !channelInfo ? ''
+      : (channelInfo.status === 'err'
+        ? channelInfo.text
+        : (channelInfo.width < 0.5
+          ? 'Предупреждение. Воздушный клапан: воздушного зазора нет'
+          : `Воздушный клапан: ${FFS.formatNum(channelInfo.width)} мм`));
+    const warnings = rows.filter(row => row.status === 'warn');
+    const joinNotes = parts => parts.filter(Boolean).join(' ');
     if (errs3d.length) {
       bBack.className = 'pill pill-err';
       const main = S.B4 < 0
-        ? `⚠ Клапан B4: ${FFS.formatNum(S.B4)} мм, полотна не хватает`
+        ? `Ошибка. Клапан B4: ${FFS.formatNum(S.B4)} мм, полотна не хватает`
         : (S.B2 >= S.B1
-          ? '⚠ Фальц B2 шире лица B1'
-          : (g.backOverlap < 0
-            ? `⚠ Разрыв тыла ${FFS.formatNum(backGap)} мм, клапаны не сходятся`
-            : (g.seamErrors.length ? '⚠ Шов за полотном, он считается от края T1' : '⚠ Клапан шире лица B1')));
-      bBack.textContent = main + channelNote;
-      warn3d.innerHTML = errs3d.join('<br>');
+          ? 'Ошибка. Фальц B2 шире лица B1'
+          : (back.status === 'err'
+            ? `Ошибка. ${back.badge}`
+            : (g.seamErrors.length ? `Ошибка. ${g.seamErrors[0]}` : 'Ошибка. Клапан шире лица B1')));
+      const warnNote = warnings.length ? `Предупреждений ${warnings.length}, они в списке` : '';
+      bBack.textContent = joinNotes([main, channelNote, warnNote]);
+      warn3d.innerHTML = errs3d.map(text => `Ошибка. ${text}`).join('<br>');
       warn3d.style.display = 'block';
-    } else if (g.channel || g.backOverlap > 0.5) {
+    } else if (warnings.length) {
+      bBack.className = 'pill pill-warn';
+      bBack.textContent = joinNotes([`Предупреждение. ${warnings[0].text}`, channelNote]);
+      warn3d.style.display = 'none';
+    } else if (g.channel || back.kind === 'overlap') {
       bBack.className = 'pill pill-info';
-      const backNote = g.backOverlap > 0.5
-        ? `Нахлёст клапанов B3 и B4: ${FFS.formatNum(g.backOverlap)} мм, это не ошибка`
-        : 'Тыл сходится с клапанами, фальцы с лицом';
-      bBack.textContent = backNote + channelNote;
+      bBack.textContent = joinNotes([`В порядке. ${back.badge}`, channelNote]);
       warn3d.style.display = 'none';
     } else {
       bBack.className = 'pill pill-ok';
-      bBack.textContent = '✓ Тыл сходится с клапанами, фальцы сходятся с лицом';
+      bBack.textContent = `В порядке. ${back.badge}`;
       warn3d.style.display = 'none';
     }
 
@@ -623,6 +628,7 @@
         S.B4 = readNum('in-B4', 'B4', 0, 1200, onReplace);
       }
 
+      const wasS3 = S.S3;
       S.symMode = $('in-symMode').value;
       S.symMargin = readNum('in-symMargin', 'symMargin', 0, 200, onReplace);
       S.showZones = $('in-zones').checked;
@@ -638,6 +644,10 @@
       S.S1 = $('in-S1').checked;
       S.S2 = $('in-S2').checked;
       S.S3 = $('in-S3').checked;
+      if (srcId === 'in-S3') {
+        FFS.armS3Shift(S, S.S3, wasS3);
+        $('in-S3off').value = FFS.formatS3Shift(S);
+      }
       S.S2off = readOffset('in-S2off', 'S2off');
       const s3 = FFS.readS3Shift($('in-S3off').value, { S3off: S.S3off, S3atS1: S.S3atS1 });
       S.S3off = s3.S3off;

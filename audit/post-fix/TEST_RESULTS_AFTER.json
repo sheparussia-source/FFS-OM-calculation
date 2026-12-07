@@ -1,0 +1,53 @@
+{
+  "branch": "fix/ffs-audit-remediation",
+  "baseCommit": "ee5d9b50878ba26a5bd5991b1067e3eaf4f09f62",
+  "committed": false,
+  "before": { "command": "node --test tests/calculator.test.cjs", "pass": 21, "fail": 0 },
+  "after": {
+    "command": "node --test tests/calculator.test.cjs tests/audit-remediation.test.cjs",
+    "pass": 41,
+    "fail": 0,
+    "oldKept": 21,
+    "newControlTests": 20
+  },
+  "stress": {
+    "script": "/agent/repos/FFS-OM-calculation/audit/post-fix/stress.cjs",
+    "seed20261207": { "geometries": 100000, "checksum": 595644200, "repeatMatch": true },
+    "seed20261221": { "geometries": 100000, "checksum": 586083947 },
+    "oracleMismatches": 0,
+    "hostile": 20000,
+    "hostileNan": 0,
+    "profiles": 20000,
+    "profileNan": 0,
+    "seamChecks": 20000,
+    "pitchMarkedError": 0,
+    "pitchMovedCoordinates": 0,
+    "channelOkWhileOutside": 0,
+    "polytexPairs": 140,
+    "profileHits": 4537,
+    "failedRows": 0
+  },
+  "browser": {
+    "b2rBefore": { "plus1mmEdge": 2, "minus1mmEdge": 0 },
+    "b2rAfter": { "plus1mmEdge": 1.000026598978593, "minus1mmEdge": -1.0010584083320282 },
+    "b4DragMm": 8,
+    "b2LeftDeltaMm": 2,
+    "textbookSync": { "B4": 210, "channel": 10, "overlap": 60, "warningNotError": true },
+    "seam918": { "exitMm": 38, "channelStatus": "err" },
+    "checkbox": { "on": 70, "then": 60, "afterB2": 60 },
+    "gap04PrintHasRuptureWord": false,
+    "gridNetKept": true,
+    "gridErrorShown": true,
+    "grid3x6ClearsError": true,
+    "foldLabel": "65.5%",
+    "textureCanvasRed": true,
+    "canvas2dRed": true,
+    "testOmLoaded": "audit-test-om.png",
+    "mirrorListUnchanged": true,
+    "orderReloadS3off": 10,
+    "legacyJsonS3off": 10,
+    "legacyAutoB4": false,
+    "noWebglMessage": "Объёмная модель недоступна. Чертёж и сечение рукава работают.",
+    "consoleExceptions": 0
+  }
+}
