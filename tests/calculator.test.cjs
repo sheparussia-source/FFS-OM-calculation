@@ -24,14 +24,14 @@ test('shifts place the seams and 35 mm is not a placement constant', () => {
   assert.notEqual(g.channel.width, 70);
 });
 
-test('two-seam mode keeps the 940 mm channel and switches back to one seam', () => {
+test('two-seam mode sets the 70 mm air valve and one seam clears S2 and S3', () => {
   const start = order({ B: 940, S3off: 10, S2: true, S2off: 18, mirror2d: true, autoB: false, autoB4: true });
   const channel = F.applyProductMode(start, 'channel');
   assert.equal(channel.productMode, 'channel');
   assert.equal(channel.S1, true);
   assert.equal(channel.S2, false);
   assert.equal(channel.S3, true);
-  assert.equal(channel.S3off, 10);
+  assert.equal(channel.S3off, 70);
   assert.equal(channel.B, 940);
   assert.equal(channel.autoB, false);
   assert.equal(channel.autoB4, true);
@@ -39,34 +39,46 @@ test('two-seam mode keeps the 940 mm channel and switches back to one seam', () 
   assert.equal(F.LONGITUDINAL_SEAM_PITCH, undefined);
   const g = F.getGeom(channel);
   assert.equal(g.backOverlap, 60);
-  assert.deepEqual(g.channel, { left: 848, right: 858, width: 10 });
-  assert.equal(g.seamS3, g.seamS1 + 10);
+  assert.equal(g.channel.width, 70);
+  assert.equal(g.seamS3, g.seamS1 + 70);
   const described = F.describeChannel(channel, g);
   assert.equal(described.status, 'ok');
   assert.equal(described.label, 'Воздушный клапан');
-  assert.equal(described.text, 'Воздушный клапан S1-S3 10 мм. Нахлёст клапанов 60 мм');
+  assert.equal(described.text, 'Воздушный клапан S1-S3 70 мм. Нахлёст клапанов 60 мм');
+
   channel.S3off = 25;
   const moved = F.describeChannel(channel);
   assert.equal(moved.width, 25);
   assert.match(moved.text, /Воздушный клапан S1-S3 25 мм/);
+  assert.match(moved.text, /Нахлёст клапанов 60 мм/);
   assert.notEqual(moved.status, 'err');
 
-  const closed = F.applyProductMode(order({ S3off: 0 }), 'channel');
-  assert.equal(F.getGeom(closed).seamS3, F.getGeom(closed).s8);
-  const noAir = F.describeChannel(closed);
-  assert.match(noAir.text, /воздушного зазора нет/);
-  assert.match(noAir.text, /Нахлёст клапанов/);
-  assert.notEqual(noAir.status, 'err');
+  channel.S3off = 0;
+  const edge = F.getGeom(channel);
+  assert.equal(edge.seamS3, edge.s8);
+  assert.notEqual(edge.channel.width, 70);
 
   const one = F.applyProductMode(channel, 'one');
   assert.equal(one.productMode, 'one');
   assert.equal(one.S1, true);
   assert.equal(one.S2, false);
   assert.equal(one.S3, false);
-  assert.equal(one.S3off, 25);
+  assert.equal(one.S3off, 0);
   assert.equal(one.autoB4, true);
   assert.equal(F.getGeom(one).channel, null);
   assert.equal(F.describeChannel(one), null);
+
+  const again = F.applyProductMode(one, 'channel');
+  assert.equal(again.S3off, 70);
+  assert.equal(F.describeChannel(again).text, 'Воздушный клапан S1-S3 70 мм. Нахлёст клапанов 60 мм');
+
+  const fresh = F.applyProductMode(order(), 'channel');
+  assert.equal(fresh.S3off, 70);
+  assert.match(F.describeChannel(fresh).text, /Воздушный клапан S1-S3 70 мм/);
+  assert.match(F.describeChannel(fresh).text, /Нахлёст клапанов/);
+  fresh.S3off = 0;
+  assert.equal(F.getGeom(fresh).seamS3, F.getGeom(fresh).s8);
+  assert.match(F.describeChannel(fresh).text, /воздушного зазора нет/);
 
   const legacy = F.sanitizeState({ B: 940, S1: true, S3: true, S3off: 10, autoB4: true });
   assert.equal(legacy.productMode, 'channel');
@@ -76,7 +88,7 @@ test('two-seam mode keeps the 940 mm channel and switches back to one seam', () 
   const legacyOne = F.sanitizeState({ S1: true, S2: false, S3: false });
   assert.equal(legacyOne.productMode, 'one');
   assert.equal(legacyOne.S3, false);
-  const round = F.sanitizeState(JSON.parse(JSON.stringify(F.applyProductMode(order({ B: 940, S3off: 10 }), 'channel'))));
+  const round = F.sanitizeState(JSON.parse(JSON.stringify(legacy)));
   assert.equal(round.productMode, 'channel');
   assert.equal(round.S3off, 10);
   assert.equal(F.getGeom(round).channel.width, 10);

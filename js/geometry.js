@@ -56,13 +56,15 @@
     return { channel, seamErrors, sumB, s1L, b3Net, b4Eff, s2, s4, s5, s7, s8, xCenter, halfPerim, backOverlap, seamS1, seamS2, seamS3 };
   };
 
-  // Режим продукта выставляет швы. Сдвиг S3, ноль как край B4, авто B и авто B4 не трогает.
+  // Режим продукта выставляет швы. 70 мм - стандарт воздушного клапана при выборе режима,
+  // не шаг форсунок. Ноль, набранный потом руками, по-прежнему край B4. Авто B и авто B4 не трогает.
   FFS.applyProductMode = function (S, mode) {
     const st = S || FFS.state;
     st.productMode = mode === 'channel' ? 'channel' : 'one';
     st.S1 = true;
     st.S2 = false;
     st.S3 = st.productMode === 'channel';
+    if (st.productMode === 'channel') st.S3off = 70;
     return st;
   };
 
@@ -71,8 +73,8 @@
   FFS.describeChannel = function (S, g) {
     const st = S || FFS.state;
     const geom = g || FFS.getGeom(st);
-    if (!(st.S1 && st.S3 && geom.channel)) return null;
-    const width = geom.channel.width;
+    if (!(st.S1 && st.S3)) return null;
+    const width = geom.channel ? geom.channel.width : Math.abs(geom.seamS3 - geom.seamS1);
     const overlap = `Нахлёст клапанов ${FFS.formatNum(geom.backOverlap)} мм`;
     const noAir = width < 0.5;
     const channel = noAir

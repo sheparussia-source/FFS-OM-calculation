@@ -600,6 +600,7 @@
         $('in-S1').checked = S.S1;
         $('in-S2').checked = S.S2;
         $('in-S3').checked = S.S3;
+        $('in-S3off').value = FFS.formatNum(S.S3off);
       }
       S.S1 = $('in-S1').checked;
       S.S2 = $('in-S2').checked;
