@@ -425,6 +425,31 @@
     return (b.right > g.s2 && b.left < g.s4) || (b.right > g.s5 && b.left < g.s7);
   };
 
+  // Widths across the web; stock confirmed by owner 2026-12-08.
+  FFS.PERF_ROLLERS = Object.freeze([
+    Object.freeze({id:'95', width:95, count:6, label:'95 мм'}),
+    Object.freeze({id:'73', width:73, count:2, label:'73 мм'}),
+    Object.freeze({id:'37', width:37, count:1, label:'37 мм'}),
+    Object.freeze({id:'split95', width:95, count:2, label:'10 / 75 / 10 мм'})
+  ]);
+  FFS.perfRoller = st => FFS.PERF_ROLLERS.find(r => r.id === st.perfRollerId) || null;
+  FFS.perfWorkingZones = function(st, v) {
+    const b = FFS.getStripBounds(v, st.perfW, st.perfAlign || 'left');
+    return st.perfRollerId === 'split95'
+      ? [{left:b.left,right:b.left+10,center:b.left+5},{left:b.right-10,right:b.right,center:b.right-5}]
+      : [b];
+  };
+  FFS.perfInventoryChecks = function(st) {
+    if (!st.perfOn) return [];
+    const count = st.P.filter(v => v !== null).length;
+    if (!count) return [];
+    const r = FFS.perfRoller(st);
+    if (!r) return [{label:'Оснастка перфорации',status:'warn',text:'Ручная ширина: выберите тип ролика из подтверждённого каталога. Наличие не проверено.'}];
+    const rows = [];
+    if (count > r.count) rows.push({label:'Оснастка перфорации',status:'err',text:'Нужно '+count+' роликов '+r.label+', в наличии '+r.count+'.'});
+    return rows;
+  };
+
   FFS.perfStripIsError = function (st, b, g) {
     const web = st || FFS.state;
     const outside = b.left < 0 || b.right > web.B;
@@ -549,11 +574,12 @@
     }
 
     if (st.perfOn) {
+      rows.push(...FFS.perfInventoryChecks(st));
       const pAlign = st.perfAlign || 'left';
       st.P.forEach((v, i) => {
         if (v === null) return;
         const b = FFS.getStripBounds(v, st.perfW, pAlign);
-        FFS.pushStripHits(rows, `Перфорация P${i + 1}`, b, st, g, st.perfAllowGusset);
+        FFS.perfWorkingZones(st, v).forEach((zone, k) => FFS.pushStripHits(rows, `Перфорация P${i + 1}${st.perfRollerId === 'split95' ? '.'+(k+1) : ''}`, zone, st, g, st.perfAllowGusset));
         for (let j = i + 1; j < st.P.length; j++) {
           if (st.P[j] === null) continue;
           const other = FFS.getStripBounds(st.P[j], st.perfW, pAlign);
