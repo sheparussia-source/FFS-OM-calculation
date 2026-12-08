@@ -742,7 +742,7 @@
       const original = FFS.getStripBounds(st.P[src], W, pAlign);
       const left = 2 * g.xCenter - original.right;
       const checks = [];
-      FFS.pushStripHits(checks, '', { left, right: left + W }, st, g, st.perfAllowGusset);
+      FFS.perfWorkingZones(st, left + shift).forEach(b => FFS.pushStripHits(checks, '', b, st, g, st.perfAllowGusset));
       const overlaps = st.P.some((v, index) => {
         if (v === null || index === dst) return false;
         const strip = FFS.getStripBounds(v, W, pAlign);
@@ -766,8 +766,8 @@
         const left = st.perfAllowGusset && W <= st.B2 ? g.s2 + (st.B2 - W) / 2 : g.s4 + margin;
         const right = 2 * g.xCenter - left - W;
         const checks = [];
-        FFS.pushStripHits(checks, '', { left, right: left + W }, st, g, st.perfAllowGusset);
-        FFS.pushStripHits(checks, '', { left: right, right: right + W }, st, g, st.perfAllowGusset);
+        FFS.perfWorkingZones(st, left + shift).forEach(b => FFS.pushStripHits(checks, '', b, st, g, st.perfAllowGusset));
+        FFS.perfWorkingZones(st, right + shift).forEach(b => FFS.pushStripHits(checks, '', b, st, g, st.perfAllowGusset));
         if (right < left + W || checks.some(row => row.status === 'err')) {
           FFS.ui.symNote = 'Для двух отдельных полос недостаточно места. Укажите координаты вручную.';
         } else {
