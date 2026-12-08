@@ -87,3 +87,39 @@ test('folding: material coordinate UV mapping contract (source inspection, not W
     }
   }
 });
+
+test('3D-003: all rendered fold vertices exist and material length is retained',()=>{
+  const results=cases.map(([name,raw])=>runCase(name,raw));
+  const tail=results.find(x=>x.name==='manual-tail');
+  console.log('FOLDING_FIXED '+JSON.stringify(tail));
+  for(const s of results){
+    assert.deepEqual(s.missingMeshVertices,[],JSON.stringify(s));
+    assert.ok(s.meshPhysicalMaxError<EPS,JSON.stringify(s));
+  }
+});
+test('folding mesh: 10,000 seeded configurations, seven folding positions',()=>{
+  let seed=20261208;
+  const rand=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
+  const pick=(a,b)=>a+Math.floor(rand()*(b-a+1));
+  let maxError=0,maxLocal=0,maxVisual=0,tailCases=0,wideCases=0,positions=0;
+  const failures=[];
+  for(let i=0;i<10000;i++){
+    const mode=i%3;
+    const s=order({B:pick(200,3000),B1:pick(80,1500),B2:pick(10,600),B3:pick(10,1200),B4:pick(0,1200),T1:pick(0,150),T2:pick(0,150),t1InB3:i%2===0,autoB:mode===0,autoB4:mode===1,mirror2d:i%2===1});
+    const g=F.getGeom(s),span=F.filmSpan(s,g);
+    if(span>g.sumB+EPS)tailCases++;
+    if(g.b4Eff>s.B1)wideCases++;
+    const mesh=[...new Set(F.getProfilePanels(s).flat())].sort((a,b)=>a-b);
+    const missing=cuts(s,g,span).filter(x=>!mesh.some(y=>Math.abs(x-y)<EPS));
+    if(missing.length&&failures.length<10)failures.push({i,kind:'missing',missing,s});
+    for(const f of [0,.16,.24,.36,.43,.5,1]){
+      const a=length(mesh,f,s,g,true),b=length(mesh,f,s,g,false);
+      const err=Math.abs(a.total-span);positions++;
+      maxError=Math.max(maxError,err);maxLocal=Math.max(maxLocal,a.maxLocal);maxVisual=Math.max(maxVisual,Math.abs(b.total-span));
+      if((err>=EPS||a.maxLocal>=EPS)&&failures.length<10)failures.push({i,f,kind:'length',err,local:a.maxLocal,s});
+    }
+  }
+  console.log('FOLDING_STRESS '+JSON.stringify({seed:20261208,configurations:10000,positions,tailCases,wideCases,maxError,maxLocal,maxVisual,failures}));
+  assert.deepEqual(failures,[]);
+  assert.ok(maxError<EPS&&maxLocal<EPS);
+});
