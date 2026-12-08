@@ -18,7 +18,7 @@
   FFS.setHelp=function(el,model){
     if(!el)return;
     models.set(el,model);el.dataset.helpTitle=model.title;el.removeAttribute('title');
-    if(active===el&&!popup.hidden)render(el);
+    if(popup&&active===el&&!popup.hidden)render(el);
   };
   let popup,active=null,timer=null,hovered=null,focused=null;
   const node=(tag,cls,txt)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(txt!=null)n.textContent=txt;return n;};
@@ -68,7 +68,7 @@
     },delay);
   }
   function find(e){return e instanceof Element?e.closest('[data-help-title]'):null;}
-  function focusTarget(e){return find(e)||e?.closest?.('label')?.matches('[data-help-title]')&&e.closest('label')||(e?.id&&[...document.querySelectorAll('label[data-help-title]')].find(l=>l.htmlFor===e.id))||null;}
+  function focusTarget(e){return find(e)||(e?.id&&[...document.querySelectorAll('label[data-help-title]')].find(l=>l.htmlFor===e.id))||null;}
   FFS.initHelp=function(){
     popup=FFS.$('tooling-hint');
     document.addEventListener('pointerover',e=>{const el=find(e.target);if(!el||el===find(e.relatedTarget))return;hovered=el;show(el);});
