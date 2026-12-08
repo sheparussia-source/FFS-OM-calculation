@@ -295,10 +295,10 @@
     if (S.embOn) {
       S.E.forEach(v => {
         if (v === null) return;
-        const st = FFS.getStripBounds(v, S.embW, S.embAlign);
-        if (st.right < 0 || st.left > S.B) return;
+        for (const st of FFS.embWorkingZones(S, v)) {
+        if (st.right < 0 || st.left > S.B) continue;
         const ink = FFS.embossDrawInk(S, st, gm);
-        const x0 = sx(st.left), w = sx(S.embW);
+        const x0 = sx(st.left), w = sx(st.right - st.left);
         g2.save();
         g2.fillStyle = ink ? ink.fill : 'rgba(71,85,105,0.24)';
         g2.fillRect(x0, 0, w, TH);
@@ -308,6 +308,7 @@
         for (let y = -w; y < TH; y += 16) { g2.moveTo(x0, y); g2.lineTo(x0 + w, y + w); }
         g2.stroke();
         g2.restore();
+        }
       });
     }
 

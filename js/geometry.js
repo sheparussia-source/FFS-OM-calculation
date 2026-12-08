@@ -460,6 +460,13 @@
     return FFS.perfStripIsError(st, b, g) ? FFS.EMBOSS_ERROR_INK : FFS.PERF_OK_INK;
   };
 
+  FFS.EMB_ROLLERS = Object.freeze([Object.freeze({id:'solid62',width:62,label:'62 мм (номинал, 60–63 мм)'}),Object.freeze({id:'split70',width:70,label:'30 / 10 / 30 мм'})]);
+  FFS.embRoller = st => FFS.EMB_ROLLERS.find(r => r.id === st.embRollerId) || null;
+  FFS.embWorkingZones = function(st,v) {
+    const b = FFS.getStripBounds(v,st.embW,st.embAlign);
+    return st.embRollerId === 'split70' ? [{left:b.left,right:b.left+30,center:b.left+15},{left:b.right-30,right:b.right,center:b.right-15}] : [b];
+  };
+
   FFS.embossStripIsError = function (st, b, g) {
     const web = st || FFS.state;
     return b.left < 0 || b.right > web.B || FFS.stripHitsGusset(b, g);
@@ -569,7 +576,7 @@
       }
 
       active.forEach(item => {
-        FFS.pushStripHits(rows, `Тиснение E${item.i + 1}`, item.b, st, g);
+        FFS.embWorkingZones(st,item.v).forEach((zone,k)=>FFS.pushStripHits(rows, `Тиснение E${item.i + 1}${st.embRollerId === 'split70' ? '.'+(k+1) : ''}`, zone, st, g));
       });
     }
 
