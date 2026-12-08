@@ -749,6 +749,12 @@
       FFS.drawCrossSection();
     });
 
+    $('in-clean-artwork').addEventListener('change', e => {
+      FFS.ui.cleanArtwork3D = e.target.checked;
+      FFS.update3DTexture();
+      FFS.update3DGeometry();
+    });
+
     $('in-xray').addEventListener('change', e => {
       FFS.setXray(e.target.checked);
     });
