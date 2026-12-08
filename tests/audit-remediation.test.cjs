@@ -524,3 +524,21 @@ test('split perforator has two 10 mm working zones and a clear 75 mm gap',()=>{
   s.P[0]=g.seamS1-5;
   assert.ok(F.analyzeEmbossingAndPerf(s).some(r=>r.label.includes('Перфорация P1.1')&&r.label.includes('шов S1')&&r.status==='err'));
 });
+
+test('embossing catalog preserves legacy width and fixes selected dimensions',()=>{
+  const legacy=order({embW:61,embOn:true});assert.equal(legacy.embRollerId,'manual');assert.equal(legacy.embW,61);
+  const solid=order({embRollerId:'solid62',embW:20});assert.equal(solid.embW,62);
+  assert.deepEqual(F.embWorkingZones(solid,100).map(b=>[b.left,b.right]),[[100,162]]);
+  const split=order({embRollerId:'split70',embW:20,embAlign:'left'});
+  assert.equal(split.embW,70);
+  assert.deepEqual(F.embWorkingZones(split,100).map(b=>[b.left,b.right]),[[100,130],[140,170]]);
+  assert.deepEqual(F.embWorkingZones({...split,embAlign:'center'},135).map(b=>[b.left,b.right]),[[100,130],[140,170]]);
+});
+test('embossing split gap does not intersect a longitudinal seam',()=>{
+  const s=order({B:940,embOn:true,embRollerId:'split70',embAlign:'left',symMode:'off',S1:true,S2:false,S3:false});
+  const g=F.getGeom(s);
+  s.E=[g.seamS1-35,null,null,null,null];
+  assert.ok(!F.analyzeEmbossingAndPerf(s).some(r=>r.label.includes('Тиснение E1')&&r.label.includes('шов S1')));
+  s.E[0]=g.seamS1-15;
+  assert.ok(F.analyzeEmbossingAndPerf(s).some(r=>r.label.includes('Тиснение E1.1')&&r.label.includes('шов S1')&&r.status==='err'));
+});
