@@ -59,7 +59,7 @@
     if (delBtn) {
       delBtn.disabled = !FFS.ui.activePresetId;
       const current = FFS.getPresetById(FFS.ui.activePresetId);
-      delBtn.title = current ? `Удалить заказ ${current.name}` : 'Сначала выберите заказ в списке. Без выбора кнопка ничего не удаляет.';
+      FFS.setHelp(delBtn,{title:'Удаление заказа',body:current ? `Удалить заказ «${current.name}» из этого браузера. Потребуется подтверждение.` : 'Сначала откройте сохранённый заказ.'});
     }
   };
 
@@ -230,17 +230,13 @@
     if (mirrorText) mirrorText.textContent = st.mirror2d ? 'Зеркало, кромка T1 справа' : 'Зеркало, кромка T1 слева';
     const mirrorLabel = $('lbl-mirror2d');
     if (mirrorLabel) {
-      mirrorLabel.title = st.mirror2d
-        ? 'Сейчас чертёж зеркальный, кромка T1 справа. Снимите галочку, чтобы вернуть кромку T1 слева.'
-        : 'Сейчас кромка T1 слева. Включите, чтобы отразить чертёж, и кромка T1 будет справа.';
+      FFS.setHelp(mirrorLabel,{title:'Зеркало чертежа',rows:[['Кромка T1 сейчас',st.mirror2d?'Справа':'Слева']],note:'Меняется только вид. Координаты остаются прежними.'});
     }
     const artText = $('txt-omFlipX');
     if (artText) artText.textContent = st.omFlipX ? 'Макет зеркальный, кромка T1 справа' : 'Макет, кромка T1 слева';
     const artLabel = $('lbl-omFlipX');
     if (artLabel) {
-      artLabel.title = st.omFlipX
-        ? 'Сейчас картинка макета зеркальная, кромка T1 справа. Это не зеркало чертежа.'
-        : 'Сейчас на макете кромка T1 слева. Включите, если на картинке кромка T1 справа. Это не зеркало чертежа.';
+      FFS.setHelp(artLabel,{title:'Отражение макета',rows:[['Отражение ОМ',st.omFlipX?'Включено':'Выключено']],note:'Меняется изображение, а не геометрия чертежа.'});
     }
     const colorLabel = $('pm-color-name');
     if (colorLabel) colorLabel.textContent = colorCaption(st.pmColor);
@@ -410,7 +406,7 @@
     const back = FFS.assessBackClosure(g.backOverlap);
 
     const bb = $('badge-balance');
-    bb.title = 'Проверка суммы размеров участков полотна. Не подтверждает возможность изготовления заказа.';
+
     if (balance.status === 'ok') {
       bb.className = 'pill pill-ok';
       bb.textContent = `В порядке. ${balance.badge}`;
@@ -427,7 +423,7 @@
     }
 
     const bBack = $('badge-back');
-    bBack.title = 'Две сверки: тыл закрывается клапанами B3 и B4, фальцы B2 входят в лицо B1. Нахлёст сам по себе не ошибка.';
+
     const warn3d = $('warn-3d');
     const errs3d = [];
     const machineWidth = FFS.machineWidthError(S.B);
@@ -504,24 +500,25 @@
       warn3d.style.display = 'none';
     }
 
-    // Compact header labels; retain the complete diagnostic in the tooltip.
-    bb.title = bb.textContent + '. Максимальная ширина линии — 1500 мм.';
-    if (machineWidth) {
-      bb.className = 'pill pill-err';
-      bb.title += ' ' + machineWidth.text;
-    }
-    bb.textContent = balance.status === 'err' || machineWidth ? 'Полотно: ошибка' : 'Полотно: ОК';
-    bBack.title = bBack.textContent;
+    const mm = n => FFS.formatNum(n) + ' мм';
+    const widthBad = balance.status === 'err' || !!machineWidth;
+    if (machineWidth) bb.className = 'pill pill-err';
+    bb.textContent = widthBad ? 'Полотно: ошибка' : 'Полотно: ОК';
+    FFS.setHelp(bb,{title:'Контроль ширины полотна',status:widthBad?'Есть ошибки':'Размеры сходятся',tone:widthBad?'err':'ok',
+      rows:[['Ширина B',mm(S.B)],['Сумма участков',mm(g.sumB)],['Разница',mm(balance.raw)],['Предел линии',mm(FFS.MAX_MACHINE_WEB_WIDTH)]],
+      items:[...(balance.status==='err'?[{tone:'err',text:balance.listText}]:[]),...(machineWidth?[{tone:'err',text:machineWidth.text}]:[])],
+      note:'Проверка ширины не является разрешением на производство.'});
     bBack.textContent = errs3d.length ? 'Рукав: ошибка' : warnings.length ? 'Рукав: внимание' : 'Рукав: ОК';
+    FFS.setHelp(bBack,{title:'Формирование рукава',status:errs3d.length?'Есть ошибки':warnings.length?'Требует внимания':'Геометрия согласована',tone:errs3d.length?'err':warnings.length?'warn':'ok',
+      rows:[['Лицо B1',mm(S.B1)],['Фальц B2',mm(S.B2)],['Клапан B3 без T1',mm(g.b3Net)],['Клапан B4',mm(S.B4)],[g.backOverlap<0?'Зазор тыла':'Нахлёст тыла',mm(Math.abs(g.backOverlap))],...(channelInfo?[['Расстояние S1–S3',mm(channelInfo.width)]]:[])],
+      items:[...errs3d.map(text=>({tone:'err',text})),...warnings.map(row=>({tone:'warn',text:row.text}))].slice(0,3),
+      note:errs3d.length||warnings.length?'Полный список — во вкладке «Проверка».':'Нахлёст сам по себе не ошибка.'});
 
     const tl = FFS.evalPolytexTooling(S);
     const bt = $('badge-tooling');
     bt.className = 'pill ' + tl.cls;
     bt.textContent = 'Polytex: ' + tl.text.replace(/^Polytex оснастка\s*/, '').replace('вне маленьких, средних и больших', 'вне диапазона');
-    bt.title = tl.detail;
-    bt.dataset.hint = tl.hint;
-    const toolingHint = $('tooling-hint');
-    if (toolingHint && !toolingHint.hidden) toolingHint.textContent = tl.hint;
+    FFS.setHelp(bt,FFS.polytexHelpModel(S,tl));
     if (tl.cls === 'pill-warn') rows.push({ label: 'Оснастка Polytex', status: 'warn', text: tl.detail, field: 'B2' });
 
     FFS.renderGeometrySummary(S, g, balance, back, tl, channelInfo, machineWidth);
@@ -843,26 +840,7 @@
   bindInputs();
   initSplitter();
   FFS.initOrders();
-  const toolingBadge = $('badge-tooling');
-  const showToolingHint = () => {
-    const hint = $('tooling-hint');
-    if (!hint) return;
-    hint.textContent = toolingBadge.dataset.hint || '';
-    hint.hidden = false;
-    const rect = toolingBadge.getBoundingClientRect();
-    const width = Math.min(280, window.innerWidth - 16);
-    hint.style.width = width + 'px';
-    hint.style.left = Math.max(8, Math.min(rect.left, window.innerWidth - width - 8)) + 'px';
-    hint.style.top = (rect.bottom + 6) + 'px';
-  };
-  const hideToolingHint = () => {
-    const hint = $('tooling-hint');
-    if (hint) hint.hidden = true;
-  };
-  toolingBadge.addEventListener('mouseenter', showToolingHint);
-  toolingBadge.addEventListener('focus', showToolingHint);
-  toolingBadge.addEventListener('mouseleave', hideToolingHint);
-  toolingBadge.addEventListener('blur', hideToolingHint);
+  FFS.initHelp();
   FFS.loadDefaultTemplate();
   FFS.presetsReady.then(FFS.renderPresetSelect);
   FFS.updateFoldUI();

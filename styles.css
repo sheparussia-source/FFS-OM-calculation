@@ -992,3 +992,33 @@ button.check-item:hover, button.check-item:focus-visible { background: #eff6ff; 
   .hdr-tools { border-left:0; padding-left:0; }
   .hdr-status-group { justify-content:flex-start; margin-left:0; }
 }
+
+/* Unified help cards. No native title balloons or duplicated Polytex paragraphs. */
+.unified-help {
+  position:fixed; z-index:1000; box-sizing:border-box; width:270px; max-width:calc(100vw - 16px);
+  max-height:calc(100vh - 16px); overflow:auto; pointer-events:none; padding:12px 14px;
+  background:#fff; color:#334155; border:1px solid #d5dce6; border-radius:10px;
+  box-shadow:0 6px 24px #0f172a24; font:400 12px/1.5 var(--sans); white-space:normal;
+}
+.unified-help.help-pop-wide {width:340px;}
+.unified-help[hidden] {display:none;}
+.help-pop-title {font-size:13px;font-weight:750;color:#0f172a;line-height:1.35;}
+.help-pop-status {font-size:12px;font-weight:700;margin-top:5px;}
+.help-pop-body {margin:6px 0 0;}
+.help-pop-values {display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:4px 12px;margin:9px 0 0;padding-top:8px;border-top:1px solid #e2e8f0;}
+.help-pop-values dt {color:#64748b;font-weight:400;}
+.help-pop-values dd {margin:0;text-align:right;font-weight:650;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;}
+.help-pop-table {width:100%;border-collapse:collapse;font-size:11px;margin-top:10px;table-layout:auto;}
+.help-pop-table th,.help-pop-table td {text-align:right;padding:5px 6px;border-bottom:1px solid #e2e8f0;white-space:nowrap;font-variant-numeric:tabular-nums;}
+.help-pop-table th:first-child,.help-pop-table td:first-child {text-align:left;}
+.help-pop-table th {color:#64748b;font-size:10px;font-weight:650;background:#f8fafc;}
+.help-pop-selected td {font-weight:750;color:#1d4ed8;background:#eff6ff;}
+.help-pop-list {margin:9px 0 0;padding:8px 0 0 15px;border-top:1px solid #e2e8f0;}
+.help-pop-list li+li {margin-top:5px;}
+.help-pop-ok {color:#166534;}
+.help-pop-err {color:#b91c1c;}
+.help-pop-warn {color:#92400e;}
+.help-pop-info {color:#1e40af;}
+.help-pop-note {margin:9px 0 0;padding-top:8px;border-top:1px solid #e2e8f0;color:#64748b;font-size:11px;line-height:1.4;}
+.hdr-badges [data-help-title] {cursor:help;}
+@media print {.unified-help {display:none!important;}}

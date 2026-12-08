@@ -68,9 +68,7 @@
     if (dz) dz.classList.toggle('loaded', loaded);
     if (cropBtn) {
       cropBtn.disabled = !loaded;
-      cropBtn.title = loaded
-        ? 'Рамка на картинке отметит, где на файле лежит полотно'
-        : 'Сначала загрузите макет. Кнопка отметит полотно на картинке, без файла выделять нечего';
+      FFS.setHelp(cropBtn,{title:'Выделение полотна на ОМ',body:loaded?'Рамкой выделите один полный шаг полотна, исключив поля файла.':'Сначала загрузите оригинал-макет.'});
     }
     if (clrBtn) clrBtn.disabled = !loaded;
     if (quickBtn) {

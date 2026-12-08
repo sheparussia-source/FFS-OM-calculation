@@ -626,3 +626,22 @@ test('auto placement preserves valid pairs and split-zone geometry for either al
   assert.ok(!F.analyzeEmbossingAndPerf(a.state).some(r=>r.status==='err'));
  }
 });
+
+require('../js/help.js');
+test('unified Polytex help preserves selected classes and tolerance warnings',()=>{
+ for(const B1 of [190,200,209.9,210,259,260,289.9,290,319.9,320,400])for(const B2 of [40,120,121,200,201,290,291])for(const B2tolP of [0,6,30]){
+  const s=order({B1,B2,B2tolP});
+  const t=F.evalPolytexTooling(s),h=F.polytexHelpModel(s,t);
+  assert.equal(h.tone,t.cls==='pill-warn'?'warn':'info');
+  assert.equal(h.table.rows.length,3);
+  assert.equal(h.rows[3][1],F.formatNum(B2+B2tolP)+' мм');
+  assert.equal(h.table.rows.filter(r=>r.selected).length,t.text.includes('вне')?0:t.text.split(';').length);
+  assert.ok(h.items.length);
+ }
+});
+test('unified help markup removes all native title tooltips and loads before app',()=>{
+ const html=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8');
+ assert.equal((html.match(/\stitle="/g)||[]).length,0);
+ assert.ok((html.match(/data-help-title="/g)||[]).length>=28);
+ assert.ok(html.indexOf('js/help.js')<html.indexOf('js/app.js'));
+});
