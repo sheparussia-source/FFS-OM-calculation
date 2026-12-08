@@ -377,23 +377,23 @@ test('прежние 114 пересечений: геометрия пакета
 
 test('порядок швов от кромки T1: прямая и обратная последовательность, только активные', () => {
   const wide = { B: 1200, autoB4: false, autoB: false, B4: 400 };
-  const forward = order({ ...wide, S1: true, S2: true, S3: true, S2off: -35, S3off: -70 });
+  const forward = order({ ...wide, S1: true, S2: true, S3: true, S2off: 35, S3off: 70 });
   const gForward = F.getGeom(forward);
-  assert.ok(gForward.seamS3 < gForward.seamS2 && gForward.seamS2 < gForward.seamS1);
-  assert.equal(gForward.seamS1 - gForward.seamS2, 35);
-  assert.equal(gForward.seamS2 - gForward.seamS3, 35);
+  assert.ok(gForward.seamS1 < gForward.seamS2 && gForward.seamS2 < gForward.seamS3);
+  assert.equal(gForward.seamS2 - gForward.seamS1, 35);
+  assert.equal(gForward.seamS3 - gForward.seamS2, 35);
   const forwardRows = F.seamPitchWarnings(forward, gForward);
   assert.equal(forwardRows.length, 0);
   const before = { s1: gForward.seamS1, s2: gForward.seamS2, s3: gForward.seamS3 };
 
-  const reverse = order({ ...wide, S1: true, S2: true, S3: true, S2off: 35, S3off: 70 });
+  const reverse = order({ ...wide, S1: true, S2: true, S3: true, S2off: -35, S3off: -70 });
   const gReverse = F.getGeom(reverse);
   const reverseRows = F.seamPitchWarnings(reverse, gReverse);
   const orderRow = reverseRows.find(row => row.label === 'Порядок швов');
   assert.ok(orderRow);
   assert.equal(orderRow.status, 'warn');
-  assert.match(orderRow.text, /порядок S1 → S2 → S3/);
-  assert.match(orderRow.text, /Ожидается S3 → S2 → S1/);
+  assert.match(orderRow.text, /порядок S3 → S2 → S1/);
+  assert.match(orderRow.text, /Ожидается S1 → S2 → S3/);
   assert.equal(reverseRows.filter(row => row.label.startsWith('Шаг')).length, 0);
   assert.equal(F.getGeom(reverse).seamS1, gReverse.seamS1);
   assert.equal(F.getGeom(reverse).seamS2, gReverse.seamS2);
@@ -414,12 +414,12 @@ test('порядок швов от кромки T1: прямая и обратн
   assert.match(coincide[0].text, /Все три/);
 
   const pairs = [
-    { S1: true, S2: true, S3: false, S2off: -35, S3off: 0, expect: null },
-    { S1: true, S2: true, S3: false, S2off: 35, S3off: 0, expect: 'S1 → S2' },
+    { S1: true, S2: true, S3: false, S2off: -35, S3off: 0, expect: 'S2 → S1' },
+    { S1: true, S2: true, S3: false, S2off: 35, S3off: 0, expect: null },
     { S1: true, S2: false, S3: true, S2off: 80, S3off: -70, expect: 'S3 → S1' },
     { S1: true, S2: false, S3: true, S2off: 80, S3off: 70, expect: null },
-    { S1: false, S2: true, S3: true, S2off: -10, S3off: -45, expect: null },
-    { S1: false, S2: true, S3: true, S2off: -10, S3off: 20, expect: 'S2 → S3' }
+    { S1: false, S2: true, S3: true, S2off: -10, S3off: -45, expect: 'S3 → S2' },
+    { S1: false, S2: true, S3: true, S2off: -10, S3off: 20, expect: null }
   ];
   for (const item of pairs) {
     const rows = F.seamPitchWarnings(order({ ...wide, ...item })).filter(row => row.label === 'Порядок швов');
@@ -483,4 +483,20 @@ test('production reference B870: two seams S1/S3, positive shift and mirror', ()
   const shorter = { ...s, S3off: 60 };
   assert.equal(F.seamPitchWarnings(shorter).filter(row => row.label.startsWith('Шаг')).length, 1);
   assert.equal(F.seamPitchWarnings(shorter).filter(row => row.label === 'Порядок швов').length, 0);
+});
+
+test('confirmed FFM width limit preserves input and automatic balance',()=>{
+  assert.equal(F.machineWidthError(1499.999),null);
+  assert.equal(F.machineWidthError(1500),null);
+  assert.equal(F.machineWidthError(1500.001).status,'err');
+  for(const mode of [{autoB:false,autoB4:false},{autoB:false,autoB4:true}]){
+    const s=order({...mode,B:1600});assert.equal(s.B,1600);assert.equal(F.machineWidthError(s.B).status,'err');
+  }
+  const s=order({autoB:true,autoB4:false,B1:600,B2:200,B3:300,B4:300});
+  assert.ok(s.B>1500);assert.equal(s.B,F.getGeom(s).sumB);assert.equal(F.machineWidthError(s.B).status,'err');
+});
+test('new order S2 is disabled at nominal +35; saved offsets survive',()=>{
+  assert.equal(F.cloneDefaultState().S2,false);assert.equal(F.cloneDefaultState().S2off,35);
+  assert.equal(order({S2off:12}).S2off,12);
+  assert.equal(order({S2off:-35}).S2off,-35);
 });

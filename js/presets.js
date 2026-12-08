@@ -91,7 +91,7 @@
   FFS.DEFAULT_STATE = {
     A: 700, B: 880, autoB: false, autoB4: true, B1: 300, B2: 120, B2tolM: -6, B2tolP: 6,
     B3: 150, B4: 150, T1: 8, T2: 32, t1InB3: false,
-    productMode: 'one', S1: true, S2: false, S3: false, S2off: 12, S3off: 0, S3atS1: false,
+    productMode: 'one', S1: true, S2: false, S3: false, S2off: 35, S3off: 0, S3atS1: false,
     symMode: 'face_back', symMargin: 15, showZones: true, mirror2d: false,
     embOn: false, embW: 62, embAlign: 'left', E: [null, null, null, null, null],
     perfOn: false, perfAllowGusset: false, perfW: 25, perfAlign: 'left', P: [null, null, null, null],
