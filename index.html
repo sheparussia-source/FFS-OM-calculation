@@ -250,6 +250,7 @@
         <p class="seam-note">P1-P4 - координаты полос от кромки T1. Серые поля не входят в заказ, пока галочка снята. «По центру полосы» - центр полосы игл, не центр полотна. Кнопка «симметрично» дописывает парную полосу и не пересчитывает остальные.</p>
         <label class="chk-row mb-6" title="Без этой галочки заход перфорации на фальц B2 будет ошибкой."><input type="checkbox" id="in-perfAllowGusset" /> Разрешить перфорацию на фальцах B2</label>
         <div class="grid-2 mb-6">
+          <div class="field"><label for="in-perfRollerId">Ролик перфорации (для всех P)</label><select id="in-perfRollerId"><option value="manual">Ручная ширина / старый заказ</option><option value="95">95 мм — 6 шт.</option><option value="73">73 мм — 2 шт.</option><option value="37">37 мм — 1 шт.</option><option value="split95">10 / 75 / 10 мм — 2 шт.</option></select></div>
           <div class="field"><label for="in-perfW">Ширина полосы (мм)</label><input type="text" inputmode="decimal" id="in-perfW" min="5" max="200" /></div>
           <div class="field">
             <label for="in-perfAlign">Привязка координат</label>
