@@ -570,3 +570,57 @@ test('geometry summary handles negative B4, enabled seams, transverse geometry a
  assert.equal(a[5].rows.find(r=>r[0]==='Чистая зона по длине')[1],'640 мм');
  assert.deepEqual(a[3],summary({...s,mirror2d:false})[3]);
 });
+
+test('audit BUG-01: numeric perforation IDs normalize, malformed IDs fall back to manual',()=>{
+ for(const id of [95,73,37]){
+  const s=order({perfOn:true,perfRollerId:id,P:[300,500,700,800]});
+  assert.equal(s.perfRollerId,String(id));assert.equal(s.perfW,id);
+  assert.equal(F.perfRoller(s).width,id);
+  assert.equal(F.perfInventoryChecks(s).some(x=>x.status==='err'),id!==95);
+ }
+ for(const id of [['split95'],['37'],{},true,null,'__proto__']){
+  const s=order({perfRollerId:id,perfW:25});
+  assert.equal(s.perfRollerId,'manual');assert.equal(s.perfW,25);
+ }
+ for(const id of [['split70'],['solid62'],{},true,null,'__proto__']){
+  const s=order({embRollerId:id,embW:61});
+  assert.equal(s.embRollerId,'manual');assert.equal(s.embW,61);
+ }
+});
+function autoPerf(raw){
+ const previous=F.state, note=F.ui.symNote;
+ try{
+  F.state=order({perfOn:true,...raw});
+  const before=F.state.P.slice();
+  F.autoFixPerfSymmetry();
+  return {before,after:F.state.P.slice(),note:F.ui.symNote,state:F.state};
+ }finally{F.state=previous;F.ui.symNote=note;}
+}
+test('audit BUG-02: auto placement respects stock, including empty pair and occupied pair',()=>{
+ for(const P of [[310,null,null,null],[null,null,null,null],[310,null,350,null]]){
+  const result=autoPerf({perfRollerId:'37',P});
+  assert.deepEqual(result.after,P);assert.match(result.note,/в наличии 1/);
+ }
+ const result=autoPerf({perfRollerId:'73',P:[310,null,null,null]});
+ assert.deepEqual(result.after,[310,473,null,null]);
+ assert.equal(result.note,'');
+ const existing=autoPerf({perfRollerId:'73',P:[310,null,350,null]});
+ assert.deepEqual(existing.after,existing.before);
+});
+test('audit BUG-03: empty pair does not overlap existing positions',()=>{
+ const result=autoPerf({perfRollerId:'95',P:[null,null,320,350]});
+ assert.deepEqual(result.after,[null,null,320,350]);
+ assert.match(result.note,/P1 и P2/);
+});
+test('auto placement preserves valid pairs and split-zone geometry for either alignment',()=>{
+ for(const id of ['95','73','split95'])for(const perfAlign of ['left','center']){
+  const a=autoPerf({perfRollerId:id,perfAlign,P:[null,null,null,null]});
+  assert.equal(a.after.filter(v=>v!==null).length,2);
+  assert.equal(a.note,'');
+  const g=F.getGeom(a.state);
+  const x=F.getStripBounds(a.after[0],a.state.perfW,perfAlign);
+  const y=F.getStripBounds(a.after[1],a.state.perfW,perfAlign);
+  assert.ok(Math.abs(x.center+y.center-2*g.xCenter)<1e-6);
+  assert.ok(!F.analyzeEmbossingAndPerf(a.state).some(r=>r.status==='err'));
+ }
+});
