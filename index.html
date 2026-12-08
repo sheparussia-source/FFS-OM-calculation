@@ -6,62 +6,69 @@
 <meta name="description" content="Калькулятор FFS-мешка: развёртка полотна, сворачивание рукава и оснастка станка Polytex." />
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%232563eb'/%3E%3Ctext x='32' y='41' text-anchor='middle' font-family='Arial,sans-serif' font-weight='800' font-size='24' fill='white'%3EFFS%3C/text%3E%3C/svg%3E" />
 <title>Калькулятор FFS-мешка</title>
-<link rel="stylesheet" href="styles.css?v=14" />
+<link rel="stylesheet" href="styles.css?v=15" />
 </head>
 <body>
 
-<header>
+<header class="app-header">
   <div class="hdr-main">
-  <div class="brand">
-    <div class="brand-badge">FFS</div>
-    <div>
-      <div class="brand-title">Калькулятор FFS-мешка</div>
-      <div class="brand-sub">Развёртка, рукав и оснастка Polytex</div>
-    </div>
-  </div>
-
-  <div class="order-header" aria-label="Текущий заказ">
-    <strong id="order-name">Лист без заказа</strong>
-    <span id="order-status" role="status" title="Пустой лист - это не заказ. Сохранён - запись в этом браузере. Изменён - числа отличаются от последней записи.">Пустой лист, не сохранён</span>
-  </div>
-  <div class="hdr-group order-actions">
-    <button class="btn btn-primary" id="btn-save-preset" onclick="FFS.openSavePresetModal()">Сохранить заказ</button>
-    <button class="btn" id="btn-save-copy" onclick="FFS.openSavePresetModal(true)" disabled>Сохранить как новый заказ</button>
-    <button class="btn" id="btn-print" onclick="FFS.printOrder()">Печать / PDF</button>
-  </div>
-
-  <div class="hdr-group">
-    <span class="hdr-label">Вид:</span>
-    <button class="btn active" id="vm-split" onclick="FFS.setViewMode('split')">2D + 3D</button>
-    <button class="btn" id="vm-2d" onclick="FFS.setViewMode('2d')">Только 2D</button>
-    <button class="btn" id="vm-3d" onclick="FFS.setViewMode('3d')">Только 3D</button>
-  </div>
-
-  <div class="hdr-group hdr-badges">
-    <div class="pill pill-ok" id="badge-balance">Ширина B</div>
-    <div class="pill pill-ok" id="badge-back">Тыл и фальцы</div>
-    <div class="pill pill-info" id="badge-tooling" tabindex="0" aria-describedby="tooling-hint">Polytex оснастка</div>
-  </div>
-  </div>
-  <nav class="order-toolbar" aria-label="Действия с заказом">
-    <button class="btn" id="btn-new-order">Новый расчёт</button>
-    <div class="open-order">
-      <label for="preset-select">Открыть заказ</label>
-      <select id="preset-select" class="hdr-select"></select>
-    </div>
-    <button class="btn btn-soft" id="btn-example">Учебный пример</button>
-    <button class="btn" type="button" onclick="document.getElementById('quick-start-help').showModal()">Как пользоваться</button>
-    <details class="preset-menu">
-      <summary class="btn">Файл заказов</summary>
-      <div>
-        <button class="btn" onclick="FFS.exportPresetsJSON()">Скачать заказы файлом JSON</button>
-        <button class="btn" onclick="FFS.triggerImportPresets()">Загрузить заказы из файла JSON</button>
-        <button class="btn" id="btn-del-preset" onclick="FFS.deleteSelectedPreset()" disabled title="Сначала выберите заказ в списке">Удалить выбранный заказ</button>
+    <div class="hdr-context">
+      <div class="brand">
+        <div class="brand-badge">FFS</div>
+        <div>
+          <div class="brand-title">Калькулятор FFS-мешка</div>
+          <div class="brand-sub">Развёртка, рукав и оснастка Polytex</div>
+        </div>
       </div>
-    </details>
-    <input type="file" id="in-import-presets" accept=".json,application/json" class="hidden-file" />
-    <button class="btn btn-soft" id="btn-order-check">Проверка заказа</button>
-  </nav>
+      <div class="order-header" aria-label="Текущий заказ">
+        <strong id="order-name">Лист без заказа</strong>
+        <span id="order-status" role="status" title="Заказ хранится в текущем браузере. Несохранённые изменения нужно сохранить.">Пустой лист, не сохранён</span>
+      </div>
+    </div>
+    <div class="hdr-group order-actions" aria-label="Сохранение и печать">
+      <button class="btn btn-primary" id="btn-save-preset" onclick="FFS.openSavePresetModal()">Сохранить заказ</button>
+      <button class="btn" id="btn-save-copy" onclick="FFS.openSavePresetModal(true)" disabled title="Сохранить как новый заказ">Сохранить как новый</button>
+      <button class="btn" id="btn-print" onclick="FFS.printOrder()">Печать / PDF</button>
+    </div>
+    <div class="hdr-view" aria-label="Режим отображения">
+      <span class="hdr-label">Вид</span>
+      <div class="view-switch" role="group" aria-label="Режим 2D и 3D">
+        <button class="btn active" id="vm-split" aria-pressed="true" onclick="FFS.setViewMode('split')">2D + 3D</button>
+        <button class="btn" id="vm-2d" aria-pressed="false" onclick="FFS.setViewMode('2d')">2D</button>
+        <button class="btn" id="vm-3d" aria-pressed="false" onclick="FFS.setViewMode('3d')">3D</button>
+      </div>
+    </div>
+  </div>
+  <div class="hdr-secondary">
+    <nav class="order-toolbar" aria-label="Действия с заказом">
+      <button class="btn" id="btn-new-order">Новый расчёт</button>
+      <div class="open-order">
+        <label for="preset-select">Открыть заказ</label>
+        <select id="preset-select" class="hdr-select"></select>
+      </div>
+      <div class="hdr-tools" aria-label="Дополнительные инструменты">
+        <button class="btn btn-soft" id="btn-example">Учебный пример</button>
+        <button class="btn" type="button" onclick="document.getElementById('quick-start-help').showModal()">Как пользоваться</button>
+        <details class="preset-menu">
+          <summary class="btn">Файл заказов</summary>
+          <div>
+            <button class="btn" onclick="FFS.exportPresetsJSON()">Скачать заказы файлом JSON</button>
+            <button class="btn" onclick="FFS.triggerImportPresets()">Загрузить заказы из файла JSON</button>
+            <button class="btn" id="btn-del-preset" onclick="FFS.deleteSelectedPreset()" disabled title="Сначала выберите заказ в списке">Удалить выбранный заказ</button>
+          </div>
+        </details>
+      </div>
+      <input type="file" id="in-import-presets" accept=".json,application/json" class="hidden-file" />
+    </nav>
+    <div class="hdr-status-group" aria-label="Результаты расчёта">
+      <div class="hdr-group hdr-badges">
+        <div class="pill pill-ok" id="badge-balance" tabindex="0">Полотно</div>
+        <div class="pill pill-ok" id="badge-back" tabindex="0">Рукав</div>
+        <div class="pill pill-info" id="badge-tooling" tabindex="0" aria-describedby="tooling-hint">Polytex</div>
+      </div>
+      <button class="btn btn-soft" id="btn-order-check">Проверка заказа</button>
+    </div>
+  </div>
 </header>
 
 <div class="main">
