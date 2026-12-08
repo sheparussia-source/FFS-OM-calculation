@@ -222,6 +222,10 @@
       const coords = strips.flatMap((v, i) => v === null ? [] : [`${prefix}${i + 1} = ${mm(v)}`]);
       items.push([label, `${coords.join(' · ') || 'Координаты не заданы'}. Ширина ${mm(width)}. Привязка ${align === 'center' ? 'по центру' : 'по краю'}.`]);
     }
+    if (s.perfOn) {
+      const roller = FFS.perfRoller(s);
+      items.push(['Ролики перфорации', roller ? roller.label + ' · требуется ' + s.P.filter(v=>v!==null).length + ' из ' + roller.count + ' шт.' : 'Ручная ширина; наличие не проверено']);
+    }
     if (s.cutExtOn) {
       const parsed = FFS.parseMatrix(s.cutExtPat);
       if (parsed.ok && !parsed.empty) items.push(['Внешние разрезы', `C1 = ${mm(s.C1)} · D1 = ${mm(s.D1)} · ${s.cutExtPat}`]);
