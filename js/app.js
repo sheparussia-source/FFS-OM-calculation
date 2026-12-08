@@ -743,6 +743,12 @@
       FFS.drawCrossSection();
     });
 
+    $('in-compact-fold').addEventListener('change', e => {
+      FFS.ui.foldDisplayMode = e.target.checked ? 'compact' : 'illustrative';
+      FFS.update3DGeometry();
+      FFS.drawCrossSection();
+    });
+
     $('in-xray').addEventListener('change', e => {
       FFS.setXray(e.target.checked);
     });
