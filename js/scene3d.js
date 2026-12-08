@@ -374,7 +374,7 @@
 
     let minZ = Infinity, maxZ = -Infinity;
     const panelPts = panels.map(ss => ss.map(s => {
-      const p = FFS.evalProfile(s, f, S, geom);
+      const p = FFS.evalDisplayProfile(s, f, S, geom, FFS.ui.foldDisplayMode);
       if (p.z < minZ) minZ = p.z;
       if (p.z > maxZ) maxZ = p.z;
       return { s, x: p.x, z: p.z };
@@ -444,7 +444,7 @@
     const panels = FFS.getProfilePanels(S);
     const flatS = [];
     panels.forEach(arr => arr.forEach(s => flatS.push(s)));
-    const pts = flatS.map(s => ({ s, ...FFS.evalProfile(s, f, S, g) }));
+    const pts = flatS.map(s => ({ s, ...FFS.evalDisplayProfile(s, f, S, g, FFS.ui.foldDisplayMode) }));
 
     let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
     pts.forEach(p => {
@@ -492,7 +492,7 @@
     for (const [key, color, radius] of [['S3', '#a855f7', 3.0], ['S2', '#ea580c', 3.2], ['S1', '#ef4444', 3.2]]) {
       const x = g['seam' + key];
       if (!S[key] || x < 0 || x > filmB) continue;
-      const point = FFS.evalProfile(x, f, S, g);
+      const point = FFS.evalDisplayProfile(x, f, S, g, FFS.ui.foldDisplayMode);
       gx.fillStyle = color;
       gx.beginPath();
       gx.arc(ox + point.x * sc, oy - point.z * sc, radius, 0, Math.PI * 2);

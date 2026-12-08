@@ -349,6 +349,7 @@
   FFS.state = FFS.cloneDefaultState();
   FFS.ui = {
     foldPct: 65,
+    foldDisplayMode: 'illustrative',
     isPlaying: false,
     playDir: 1,
     foldTarget: null,
