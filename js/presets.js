@@ -350,6 +350,7 @@
   FFS.ui = {
     foldPct: 65,
     foldDisplayMode: 'illustrative',
+    cleanArtwork3D: false,
     isPlaying: false,
     playDir: 1,
     foldTarget: null,

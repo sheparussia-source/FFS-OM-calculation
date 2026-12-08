@@ -170,7 +170,8 @@
     const sy = mm => (mm / Math.max(S.A, 1)) * TH;
 
     const hasOm3D = Boolean(S.omShow3D && typeof FFS.hasArtwork === 'function' && FFS.hasArtwork());
-    const hideBase = hasOm3D && Boolean(S.omHideLabels3D);
+    const cleanArtwork = hasOm3D && Boolean(FFS.ui.cleanArtwork3D);
+    const hideBase = hasOm3D && (Boolean(S.omHideLabels3D) || cleanArtwork);
 
     if (!hideBase) {
       const zones = [
@@ -197,6 +198,12 @@
       // уезжает вместе с кромкой, как XOR-отражение на 2D.
       const artW = TW * (S.B / filmB);
       FFS.drawArtworkOnCtx(g2, 0, 0, artW, TH, Boolean(S.omFlipX), Boolean(S.omRot180), (S.omOpacity3D ?? 100) / 100, S);
+    }
+
+    // Clean view affects only the texture; checks and order data stay unchanged.
+    if (cleanArtwork) {
+      bagTex.needsUpdate = true;
+      return;
     }
 
     [gm.s2, gm.s2 + S.B2 / 2, gm.s4, gm.s5, gm.s5 + S.B2 / 2, gm.s7].forEach((mm, i) => {
