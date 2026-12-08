@@ -123,3 +123,35 @@ test('folding mesh: 10,000 seeded configurations, seven folding positions',()=>{
   assert.deepEqual(failures,[]);
   assert.ok(maxError<EPS&&maxLocal<EPS);
 });
+
+test('compact display is separate, keeps material coordinates and reduces final depth',()=>{
+  for(const [name,raw] of cases){
+    const s=order(raw),g=F.getGeom(s),before=JSON.stringify(s),geomBefore=JSON.stringify(g);
+    const warning=F.profileCrossingWarning(s,g);
+    const xs=cuts(s,g,F.filmSpan(s,g));
+    for(let i=0;i<=200;i++){
+      const fold=i/200;
+      let total=0,prev=null;
+      for(const x of xs){
+        const p=F.evalProfile(x,fold,s,g);
+        assert.deepEqual(F.evalDisplayProfile(x,fold,s,g,'illustrative'),p);
+        assert.deepEqual(F.evalDisplayProfile(x,fold,s,g,undefined),p);
+        const q=F.evalDisplayProfile(x,fold,s,g,'compact');
+        const m=F.evalDisplayProfile(x,fold,{...s,mirror2d:!s.mirror2d},g,'compact');
+        assert.ok(Number.isFinite(q.x)&&Number.isFinite(q.z));
+        assert.ok(Math.abs(q.x+m.x)<EPS&&Math.abs(q.z-m.z)<EPS);
+        if(i===0)assert.deepEqual(q,p);
+        const a={x:q.x,z:q.z-q.pictureZ};
+        if(prev)total+=Math.hypot(a.x-prev.x,a.z-prev.z);
+        prev=a;
+      }
+      assert.ok(Math.abs(total-F.filmSpan(s,g))<EPS,name+' compact arc '+fold);
+    }
+    const a=F.evalDisplayProfile(g.s5,1,s,g,'compact');
+    const b=F.evalDisplayProfile(g.s7,1,s,g,'compact');
+    assert.ok(Math.abs(Math.abs(a.z-b.z)-0.6)<EPS);
+    assert.equal(JSON.stringify(s),before);
+    assert.equal(JSON.stringify(F.getGeom(s)),geomBefore);
+    assert.deepEqual(F.profileCrossingWarning(s,g),warning);
+  }
+});
