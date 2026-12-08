@@ -151,11 +151,13 @@
     if (!['face_back', 'off'].includes(base.symMode)) base.symMode = 'face_back';
     if (!['left', 'center'].includes(base.embAlign)) base.embAlign = 'left';
     const embWidths = {solid62:62,split70:70};
-    base.embRollerId = Object.hasOwn(embWidths,raw.embRollerId) ? raw.embRollerId : 'manual';
+    base.embRollerId = typeof raw.embRollerId === 'string' && Object.hasOwn(embWidths,raw.embRollerId) ? raw.embRollerId : 'manual';
     if (base.embRollerId !== 'manual') base.embW = embWidths[base.embRollerId];
     if (!['left', 'center'].includes(base.perfAlign)) base.perfAlign = 'left';
     const rollerWidths = {'95':95,'73':73,'37':37,split95:95};
-    base.perfRollerId = Object.hasOwn(rollerWidths, raw.perfRollerId) ? raw.perfRollerId : 'manual';
+    // Legacy numeric widths are unambiguous; other non-string IDs are invalid.
+    const perfId = typeof raw.perfRollerId === 'number' && Number.isFinite(raw.perfRollerId) ? String(raw.perfRollerId) : raw.perfRollerId;
+    base.perfRollerId = typeof perfId === 'string' && Object.hasOwn(rollerWidths, perfId) ? perfId : 'manual';
     if (base.perfRollerId !== 'manual') base.perfW = rollerWidths[base.perfRollerId];
     if (!['A1', 'A2'].includes(base.scheme)) base.scheme = 'A1';
     // Старый заказ без поля: два включённых шва S1 и S3 - это воздушный клапан, иначе один шов.
