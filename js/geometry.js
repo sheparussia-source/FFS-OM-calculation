@@ -768,7 +768,19 @@
     return point;
   };
 
-  function unfoldProfile(s, fold01, st, g) {
+  // Display only: never used by order validation or the calculation profile.
+  // Nominal spacing is illustrative, not measured film thickness.
+  FFS.evalDisplayProfile = function (s, fold01, S, geometry, mode) {
+    if (mode !== 'compact') return FFS.evalProfile(s, fold01, S, geometry);
+    const st = S || FFS.state;
+    const g = geometry || FFS.getGeom(st);
+    const point = unfoldProfile(s, fold01, st, g, true);
+    if (point.pictureZ == null) point.pictureZ = 0;
+    if (st.mirror2d) point.x = -point.x;
+    return point;
+  };
+
+  function unfoldProfile(s, fold01, st, g, compact = false) {
     const p1Side = smoothstep(0.00, 0.24, fold01);
     const p1In   = smoothstep(0.16, 0.36, fold01);
     const p1Out  = smoothstep(0.36, 0.50, fold01);
@@ -779,9 +791,9 @@
     const s4 = g.s4;
     const s5 = g.s5;
 
-    const gap = Math.min(2.4, Math.max(0.8, st.B2 * 0.08));
-    const minDepth = Math.max(gap * 3.0, Math.min(14.0, st.B2 * 0.25));
-    const sinMin = clamp(minDepth / Math.max(st.B2, 10.0), 0.04, 0.45);
+    const gap = compact ? 0.2 : Math.min(2.4, Math.max(0.8, st.B2 * 0.08));
+    const minDepth = compact ? 0.6 : Math.max(gap * 3.0, Math.min(14.0, st.B2 * 0.25));
+    const sinMin = clamp(minDepth / Math.max(st.B2, 10.0), compact ? 0 : 0.04, 0.45);
     const alphaMax = Math.PI - Math.asin(sinMin);
     const alpha = (Math.PI / 2) + p2 * (alphaMax - Math.PI / 2);
 
