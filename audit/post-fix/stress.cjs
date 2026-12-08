@@ -224,19 +224,21 @@ for (const B1 of [190, 200, 210, 250, 260, 289, 290, 300, 320, 400]) {
   }
 }
 
-const reverse = F.sanitizeState({
+// Confirmed nozzle order from T1: S1 → S2 → S3.
+const forward = F.sanitizeState({
   ...F.cloneDefaultState(),
   B: 1200, autoB: false, autoB4: false, B4: 400,
   S1: true, S2: true, S3: true, S2off: 35, S3off: 70
 });
-const reverseGeom = F.getGeom(reverse);
-const reverseRows = F.seamPitchWarnings(reverse, reverseGeom);
-if (reverseRows.some(row => row.label.startsWith('Шаг'))) fail('reverseNominal', '35/70', 0, reverseRows);
+const forwardGeom = F.getGeom(forward);
+const forwardRows = F.seamPitchWarnings(forward, forwardGeom);
+if (forwardRows.length !== 0) fail('forwardOrder', '35/70', 0, forwardRows);
+if (F.getGeom(forward).seamS3 !== forwardGeom.seamS3 || forward.S3off !== 70) fail('forwardMoved', 70, forward.S3off, '');
+const reverse = F.sanitizeState({ ...forward, S2off: -35, S3off: -70 });
+const reverseRows = F.seamPitchWarnings(reverse);
+if (reverseRows.some(row => row.label.startsWith('Шаг'))) fail('reverseNominal', '-35/-70', 0, reverseRows);
 const reverseOrder = reverseRows.find(row => row.label === 'Порядок швов');
 if (!reverseOrder || reverseOrder.status !== 'warn') fail('reverseOrder', 'warn', reverseOrder && reverseOrder.status, reverseRows);
-if (F.getGeom(reverse).seamS3 !== reverseGeom.seamS3 || reverse.S3off !== 70) fail('reverseMoved', 70, reverse.S3off, '');
-const forward = F.sanitizeState({ ...reverse, S2off: -35, S3off: -70 });
-if (F.seamPitchWarnings(forward).length !== 0) fail('forwardOrder', 0, F.seamPitchWarnings(forward).length, '');
 
 for (const bad of ['-3x6', '3.5x6', 'abc3x6', '3x6abc', '3x6.5', '3x-6']) {
   const parsed = F.parseMatrix(bad);
