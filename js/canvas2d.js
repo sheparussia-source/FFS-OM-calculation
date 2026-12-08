@@ -287,8 +287,11 @@
     if (S.embOn) {
       S.E.forEach((val, idx) => {
         if (val === null) return;
-        const st = FFS.getStripBounds(val, S.embW, S.embAlign);
-        if (st.right < 0 || st.left > S.B) return;
+        const envelope = FFS.getStripBounds(val, S.embW, S.embAlign);
+        const zones = FFS.embWorkingZones(S, val);
+        const hitF = zones.some(b => !!FFS.embossDrawInk(S, b, g));
+        for (const st of zones) {
+        if (st.right < 0 || st.left > S.B) continue;
         const r = rectX(st.left, st.right);
         const badInk = FFS.embossDrawInk(S, st, g);
         const hitF = !!badInk;
@@ -307,6 +310,8 @@
         ctx2d.strokeRect(r.x, oy, r.w, webH);
         ctx2d.restore();
 
+        }
+        const r = rectX(envelope.left, envelope.right);
         hitZones.push({ type: 'E', idx, x: r.x, y: oy, w: Math.max(r.w, 14), h: webH });
         deferredBadges.push({
           arr: 'E', idx, val,
