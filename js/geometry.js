@@ -991,12 +991,16 @@
         set.add(g.s2 - 10);
         if (g.s1L > a && g.s1L < b) set.add(g.s1L);
       }
-      if (i === 6) {
+      if (i >= 6) {
         if (g.seamS1 > a && g.seamS1 < b) set.add(g.seamS1);
         if (g.s8 > a && g.s8 < b) set.add(g.s8);
         if (g.b4Eff > st.B1) {
-          for (let s = g.s7 + st.B1; s < g.s8 - 0.05; s += st.B1) {
-            if (s > a && s < b) set.add(s);
+          // unfoldProfile continues the alternating folds through the full drawn
+          // span, including the excess web after B4/T2 on unbalanced orders.
+          for (let k = 1; k < 40; k++) {
+            const s = g.s7 + k * st.B1;
+            if (s >= b) break;
+            if (s > a) set.add(s);
           }
         }
       }
