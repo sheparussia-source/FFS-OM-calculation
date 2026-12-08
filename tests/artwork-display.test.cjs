@@ -45,6 +45,7 @@ test('artwork: absent image or zero opacity does not draw',()=>{
 test('artwork: actual texture routine clean mode suppresses technical drawing only when artwork enabled',()=>{
  const c=ctx(),canvas={width:2048,height:1024,getContext:()=>c};
  global.document={createElement:()=>canvas};
+ global.requestAnimationFrame=()=>1;
  const source=fs.readFileSync(path.join(__dirname,'../js/scene3d.js'),'utf8');
  // Inject an isolated texture handle into the actual closure; no WebGL is emulated.
  const instrumented=source.replace('  FFS.update3DTexture = function () {','  FFS.__testTexture = function (t) { bagTex = t; };\n  FFS.update3DTexture = function () {');
@@ -57,5 +58,12 @@ test('artwork: actual texture routine clean mode suppresses technical drawing on
  F.ui.cleanArtwork3D=false;c.ops.length=0;c.draws.length=0;F.update3DTexture();
  assert.equal(c.draws.length,1);assert.ok(c.ops.some(x=>x[0]==='stroke'));assert.ok(c.ops.some(x=>x[0]==='text'));assert.equal(JSON.stringify(F.state),before);
  F.ui.cleanArtwork3D=true;F.state.omShow3D=false;c.ops.length=0;c.draws.length=0;F.update3DTexture();assert.equal(c.draws.length,0);assert.ok(c.ops.some(x=>x[0]==='stroke'));
+ // Same state and image: no Canvas repaint and no GPU texture upload.
+ c.ops.length=0;c.draws.length=0;tex.needsUpdate=false;F.update3DTexture();
+ assert.equal(c.ops.length,0);assert.equal(c.draws.length,0);assert.equal(tex.needsUpdate,false);
+ F.state.omShow3D=true;F.update3DTexture();assert.equal(c.draws.length,1);
+ c.draws.length=0;F.artwork={...F.artwork,img:{}};F.update3DTexture();assert.equal(c.draws.length,1);
+ c.draws.length=0;F.state.omCropL=10;F.update3DTexture();assert.equal(c.draws.length,1);
+ delete global.requestAnimationFrame;
  delete global.document;
 });
