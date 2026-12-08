@@ -500,3 +500,27 @@ test('new order S2 is disabled at nominal +35; saved offsets survive',()=>{
   assert.equal(order({S2off:12}).S2off,12);
   assert.equal(order({S2off:-35}).S2off,-35);
 });
+
+test('confirmed perforation catalog, inventory and legacy order',()=>{
+  assert.equal(F.PERF_ROLLERS.reduce((a,r)=>a+r.count,0),11);
+  for(const [id,width,stock] of [['95',95,6],['73',73,2],['37',37,1],['split95',95,2]]){
+    const s=order({perfOn:true,perfRollerId:id,perfW:25,P:[40,250,450,650]});
+    assert.equal(s.perfW,width);
+    assert.equal(F.perfRoller(s).count,stock);
+    assert.equal(F.perfInventoryChecks(s).some(x=>x.status==='err'),4>stock);
+    assert.equal(F.perfInventoryChecks({...s,P:[40,null,null,null]}).length,0);
+  }
+  const old=order({perfOn:true,perfW:25,P:[40,null,null,null]});
+  assert.equal(old.perfRollerId,'manual');assert.equal(old.perfW,25);
+  assert.equal(F.perfInventoryChecks(old)[0].status,'warn');
+});
+test('split perforator has two 10 mm working zones and a clear 75 mm gap',()=>{
+  const s=order({B:940,perfOn:true,perfRollerId:'split95',perfAlign:'left',P:[800,null,null,null],S1:true,S2:false,S3:false});
+  assert.deepEqual(F.perfWorkingZones(s,800).map(b=>[b.left,b.right]),[[800,810],[885,895]]);
+  assert.deepEqual(F.perfWorkingZones({...s,perfAlign:'center'},847.5).map(b=>[b.left,b.right]),[[800,810],[885,895]]);
+  const g=F.getGeom(s);
+  assert.ok(g.seamS1>810&&g.seamS1<885);
+  assert.ok(!F.analyzeEmbossingAndPerf(s).some(r=>r.label.includes('Перфорация P1')&&r.label.includes('шов S1')));
+  s.P[0]=g.seamS1-5;
+  assert.ok(F.analyzeEmbossingAndPerf(s).some(r=>r.label.includes('Перфорация P1.1')&&r.label.includes('шов S1')&&r.status==='err'));
+});

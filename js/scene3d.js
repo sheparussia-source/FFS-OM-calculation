@@ -314,16 +314,17 @@
     if (S.perfOn) {
       S.P.forEach(v => {
         if (v === null) return;
-        const pst = FFS.getStripBounds(v, S.perfW, S.perfAlign || 'left');
-        if (pst.right < 0 || pst.left > S.B) return;
+        for (const pst of FFS.perfWorkingZones(S, v)) {
+        if (pst.right < 0 || pst.left > S.B) continue;
         const ink = FFS.perfDrawInk(S, pst, gm);
         const bad = ink === FFS.EMBOSS_ERROR_INK;
-        const x0 = sx(pst.left), w = sx(S.perfW);
+        const x0 = sx(pst.left), w = sx(pst.right - pst.left);
         g2.fillStyle = ink.fill;
         g2.fillRect(x0, 0, w, TH);
         g2.fillStyle = bad ? ink.line : ink.dot;
         for (let y = 12; y < TH - 12; y += 22) {
           for (let x = x0 + 6; x < x0 + w - 4; x += 14) g2.fillRect(x, y, 4, 4);
+        }
         }
       });
     }

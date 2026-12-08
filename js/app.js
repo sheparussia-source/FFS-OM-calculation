@@ -242,7 +242,8 @@
     if (colorLabel) colorLabel.textContent = colorCaption(st.pmColor);
     setFieldsOff(['in-topSeal', 'in-botSeal', 'in-deadZone'], !st.transOn);
     setFieldsOff(['in-embW', 'in-embAlign', 'in-E1', 'in-E2', 'in-E3', 'in-E4', 'in-E5'], !st.embOn);
-    setFieldsOff(['in-perfAllowGusset', 'in-perfW', 'in-perfAlign', 'in-P1', 'in-P2', 'in-P3', 'in-P4'], !st.perfOn);
+    setFieldsOff(['in-perfAllowGusset', 'in-perfRollerId', 'in-perfW', 'in-perfAlign', 'in-P1', 'in-P2', 'in-P3', 'in-P4'], !st.perfOn);
+    $('in-perfW').disabled = !st.perfOn || st.perfRollerId !== 'manual';
     setFieldsOff(['in-C1', 'in-D1', 'in-cutExtPat'], !st.cutExtOn);
     setFieldsOff(['in-C2', 'in-D2', 'in-cutIntPat'], !st.cutIntOn);
     setFieldsOff(['in-F', 'in-G'], !st.fgOn);
@@ -291,6 +292,7 @@
     $('in-perfOn').checked = S.perfOn;
     $('in-perfAllowGusset').checked = S.perfAllowGusset;
     $('in-perfW').value = FFS.formatNum(S.perfW);
+    $('in-perfRollerId').value = S.perfRollerId || 'manual';
     $('in-perfAlign').value = S.perfAlign || 'left';
     for (let i = 0; i < 4; i++) $('in-P' + (i + 1)).value = S.P[i] == null ? '' : FFS.formatNum(S.P[i]);
 
@@ -669,7 +671,10 @@
 
       S.perfOn = $('in-perfOn').checked;
       S.perfAllowGusset = $('in-perfAllowGusset').checked;
-      S.perfW = readNum('in-perfW', 'perfW', 5, 200, onReplace);
+      S.perfRollerId = $('in-perfRollerId').value;
+      const roller = FFS.perfRoller(S);
+      S.perfW = roller ? roller.width : readNum('in-perfW', 'perfW', 5, 200, onReplace);
+      if (roller) $('in-perfW').value = FFS.formatNum(S.perfW);
       S.perfAlign = $('in-perfAlign').value;
       for (let i = 0; i < 4; i++) S.P[i] = readOptNum('in-P' + (i + 1), onReplace);
 

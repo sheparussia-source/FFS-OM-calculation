@@ -323,8 +323,9 @@
     if (S.perfOn) {
       S.P.forEach((val, idx) => {
         if (val === null) return;
-        const pst = FFS.getStripBounds(val, S.perfW, S.perfAlign || 'left');
-        if (pst.right < 0 || pst.left > S.B) return;
+        const envelope = FFS.getStripBounds(val, S.perfW, S.perfAlign || 'left');
+        for (const pst of FFS.perfWorkingZones(S, val)) {
+        if (pst.right < 0 || pst.left > S.B) continue;
         const r = rectX(pst.left, pst.right);
         const ink = FFS.perfDrawInk(S, pst, g);
         const bad = ink === FFS.EMBOSS_ERROR_INK;
@@ -348,6 +349,8 @@
         }
         ctx2d.restore();
 
+        }
+        const r = rectX(envelope.left, envelope.right);
         hitZones.push({ type: 'P', idx, x: r.x, y: oy, w: Math.max(r.w, 14), h: webH });
         deferredBadges.push({
           arr: 'P', idx, val,
