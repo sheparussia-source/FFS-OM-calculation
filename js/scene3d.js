@@ -8,6 +8,7 @@
   let scene = null, camera = null, renderer = null;
   let bagMesh = null, bagGeo = null, bagMat = null, bagTex = null, gridHelper = null;
   let framePending = false;
+  let lastTexture = null;
 
   const texCanvas = document.createElement('canvas');
   texCanvas.width = 2048;
@@ -158,6 +159,11 @@
   FFS.update3DTexture = function () {
     if (!bagTex) return;
     const S = FFS.state;
+    const image = FFS.artwork && FFS.artwork.img;
+    // Conservative key: all order fields, display mode and image identity.
+    // Keep the old snapshot only after the entire draw succeeds.
+    const key = JSON.stringify([S, Boolean(FFS.ui.cleanArtwork3D), FFS.artwork?.naturalW, FFS.artwork?.naturalH, texCanvas.width, texCanvas.height]);
+    if (lastTexture && lastTexture.texture === bagTex && lastTexture.image === image && lastTexture.key === key) return;
     const gm = FFS.getGeom(S);
     const TW = texCanvas.width, TH = texCanvas.height;
     const g2 = texCtx;
@@ -203,6 +209,8 @@
     // Clean view affects only the texture; checks and order data stay unchanged.
     if (cleanArtwork) {
       bagTex.needsUpdate = true;
+      lastTexture = { texture: bagTex, image, key };
+      requestFrame();
       return;
     }
 
@@ -364,6 +372,8 @@
     });
 
     if (bagTex) bagTex.needsUpdate = true;
+    lastTexture = { texture: bagTex, image, key };
+    requestFrame();
   };
 
   // Split-vertex per-panel mesh so sharp 90°/176° creases have crisp unit normals (no dark bands!)
