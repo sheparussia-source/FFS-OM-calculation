@@ -6,7 +6,7 @@
 <meta name="description" content="Калькулятор FFS-мешка: развёртка полотна, сворачивание рукава и оснастка станка Polytex." />
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%232563eb'/%3E%3Ctext x='32' y='41' text-anchor='middle' font-family='Arial,sans-serif' font-weight='800' font-size='24' fill='white'%3EFFS%3C/text%3E%3C/svg%3E" />
 <title>Калькулятор FFS-мешка</title>
-<link rel="stylesheet" href="styles.css?v=12" />
+<link rel="stylesheet" href="styles.css?v=13" />
 </head>
 <body>
 
@@ -50,6 +50,7 @@
       <select id="preset-select" class="hdr-select"></select>
     </div>
     <button class="btn btn-soft" id="btn-example">Учебный пример</button>
+    <button class="btn" type="button" onclick="document.getElementById('quick-start-help').showModal()">Как пользоваться</button>
     <details class="preset-menu">
       <summary class="btn">Файл заказов</summary>
       <div>
@@ -80,39 +81,46 @@
         <div class="card-hdr"><span>Габариты полотна и рукава</span><span class="card-tag">мм</span></div>
         <div class="grid-2">
           <div class="field">
-            <label for="in-A">A · Длина пакета, шаг отреза</label>
+            <label for="in-A">A · Длина пакета (шаг отреза)</label>
             <input type="text" inputmode="decimal" id="in-A" min="150" max="2500" step="1" />
+            <small class="field-help">Полный шаг пакета, включая участки поперечных швов.</small>
           </div>
           <div class="field">
             <label for="in-B">B · Ширина полотна</label>
             <input type="text" inputmode="decimal" id="in-B" min="200" max="3000" step="1" />
+            <small class="field-help">Полная ширина исходной плёнки до сворачивания.</small>
             <label class="auto-chk" title="Считает ширину полотна B как сумму участков. Вместе с авто клапана B4 не включается.">
-              <input type="checkbox" id="in-autoB" /> Авто, ширина B
+              <input type="checkbox" id="in-autoB" /> Рассчитать B автоматически
             </label>
           </div>
           <div class="field">
             <label for="in-B1">B1 · Ширина лица</label>
             <input type="text" inputmode="decimal" id="in-B1" min="80" max="1500" step="1" />
+            <small class="field-help">Ширина лицевой стороны сложенного рукава.</small>
           </div>
           <div class="field">
-            <label for="in-B2">B2 · Глубина одного фальца</label>
+            <label for="in-B2">B2 · Ширина фальца на полотне</label>
             <input type="text" inputmode="decimal" id="in-B2" min="10" max="600" step="1" />
+            <small class="field-help">Полный участок одного фальца на развёртке; в сумме полотна таких участков два.</small>
           </div>
           <div class="field">
-            <label for="in-B2tolM" title="Пишите модуль без второго минуса. 6 здесь значит допуск минус 6 мм.">Допуск B2, минус, мм</label>
+            <label for="in-B2tolM" title="Введите величину нижнего допуска. Например, 6 означает −6 мм.">Допуск B2, минус, мм</label>
             <input type="text" inputmode="decimal" id="in-B2tolM" min="-30" max="0" step="1" />
+            <small class="field-help">Нижнее отклонение от заданного B2.</small>
           </div>
           <div class="field">
             <label for="in-B2tolP" title="Плюс к фальцу B2, в миллиметрах. 6 значит B2 плюс 6 мм.">Допуск B2, плюс, мм</label>
             <input type="text" inputmode="decimal" id="in-B2tolP" min="0" max="30" step="1" />
+            <small class="field-help">Верхнее отклонение от заданного B2.</small>
           </div>
         </div>
-        <p class="seam-note">Запятая и точка - один десятичный разделитель. Половина миллиметра на двух фальцах B2 даёт 1 мм по ширине.</p>
+        <p class="seam-note">Все размеры в миллиметрах. Допустим ввод с запятой или точкой. Ширина полотна для линии ФФМ — не более 1500 мм.</p>
+<details class="operator-help"><summary>Схема полотна и пример расчёта</summary><div class="help-content"><div class="web-diagram" aria-label="Последовательность участков от T1 до T2"><span>T1</span><span class="zone-b3">B3</span><span class="zone-b2">B2</span><span class="zone-b1">B1</span><span class="zone-b2">B2</span><span class="zone-b4">B4</span><span>T2</span></div><p class="help-axis">Отсчёт X: наружный край T1 (0 мм) → T2 (B мм). Зеркальный вид не меняет координаты.</p><p><strong>Пример:</strong> 8 + 150 + 120 + 300 + 120 + 150 + 32 = 880 мм. Если B3 включает T1, не прибавляйте кромку второй раз.</p><p>B2 = 120 мм означает участок 120 мм на плоском полотне; линия сгиба делит его пополам. Допуски B2 учитываются при проверке оснастки и отступов обработки.</p><p>Ориентация A1/A2 относится к условной подписи лица. Загруженный ОМ поворачивается отдельно во вкладке «Макет».</p></div></details>
         <div class="field mt-7">
           <label for="in-scheme">Ориентация печати (лицо)</label>
           <select id="in-scheme">
-            <option value="A1">A1, печать прямо, рисунок не переворачивается</option>
-            <option value="A2">A2, печать перевёрнута, рисунок на 180°</option>
+            <option value="A1">A1 — прямая ориентация</option>
+            <option value="A2">A2 — ориентация 180°</option>
           </select>
         </div>
       </div>
@@ -128,26 +136,30 @@
           <div class="field">
             <label id="lbl-B3" for="in-B3">B3 · Внешний клапан</label>
             <input type="text" inputmode="decimal" id="in-B3" min="10" max="1200" step="1" />
+            <small class="field-help">Наружный клапан, образующий заднюю сторону.</small>
           </div>
           <div class="field">
             <label for="in-B4">B4 · Внутренний клапан</label>
             <input type="text" inputmode="decimal" id="in-B4" min="0" max="1200" step="1" />
+            <small class="field-help">Внутренний клапан под наружным.</small>
             <label class="auto-chk" title="Считает внутренний клапан B4 из остатка ширины полотна. Вместе с авто ширины B не включается.">
-              <input type="checkbox" id="in-autoB4" checked /> Авто, клапан B4
+              <input type="checkbox" id="in-autoB4" checked /> Рассчитать B4 автоматически
             </label>
           </div>
           <div class="field">
             <label for="in-T1">T1 · Наружная кромка</label>
             <input type="text" inputmode="decimal" id="in-T1" min="0" max="150" step="1" />
+            <small class="field-help">Кромка с наружной стороны нахлёста.</small>
           </div>
           <div class="field">
             <label for="in-T2">T2 · Внутренняя кромка</label>
             <input type="text" inputmode="decimal" id="in-T2" min="0" max="150" step="1" />
+            <small class="field-help">Кромка с внутренней стороны нахлёста.</small>
           </div>
         </div>
-        <p class="seam-note">Авто ширины B и авто клапана B4 вместе не включаются: считает одно, второе задаёте сами.</p>
+        <p class="seam-note">Если ширина полотна уже известна, включите авторасчёт B4. Если известны размеры всех участков, включите авторасчёт B. Одновременно доступен только один режим.</p>
         <details class="measurement-help">
-          <summary>Откуда измерять B3, галочка «T1 входит в B3»</summary>
+          <summary>Как измерить B3 и учесть T1</summary>
           <div class="measure-caption" id="measure-off">Галочка «T1 входит в B3» снята. Поле B3 - клапан от границы кромки T1, кромка в поле не входит.</div>
           <div class="measure-diagram"><span>T1</span><b>поле B3</b></div>
           <div class="measure-caption" id="measure-on">Галочка «T1 входит в B3» включена. Поле B3 меряется от края полотна и включает кромку T1. Клапан без кромки меньше поля на ширину T1.</div>
@@ -174,7 +186,7 @@
         </div>
         <div class="grid-2 mb-6">
           <div class="field">
-            <label for="in-symMargin" title="Кнопки заполнения берут этот отступ. Пока тиснение выключено, отступ сам полосы не ставит.">Отступ от фальца, для кнопок, мм</label>
+            <label for="in-symMargin" title="Кнопки заполнения берут этот отступ. Пока тиснение выключено, отступ сам полосы не ставит.">Отступ от фальца при автоподборе, мм</label>
             <input type="text" inputmode="decimal" id="in-symMargin" min="0" max="200" step="1" value="15" />
           </div>
           <div class="field field-end">
@@ -193,17 +205,18 @@
           <label class="chk-row"><input type="radio" name="product-mode" id="mode-one" value="one" checked /> Один шов</label>
           <label class="chk-row"><input type="radio" name="product-mode" id="mode-channel" value="channel" /> Два шва, воздушный клапан</label>
         </div>
-        <p class="seam-note">Шаг форсунок станка 35 мм - справка, не ошибка и не сдвиг шва. Положение швов S2 и S3 задаётся сдвигом. Сдвиг S3 0 мм ставит шов на край внутреннего клапана B4. Серый сдвиг не двигает шов, пока галочка этого шва снята.</p>
+        <p class="seam-note">Для обычного рукава выберите один шов (S1). Для воздушного клапана — два шва (S1 и S3). S2 обычно не используется. Номинальный шаг соседних форсунок — 35 мм.</p>
         <div class="grid-3 mb-6">
-          <label class="chk-row"><input type="checkbox" id="in-S1" checked /> S1 · шов</label>
+          <label class="chk-row"><input type="checkbox" id="in-S1" checked /> S1 · основной</label>
           <label class="chk-row"><input type="checkbox" id="in-S2" /> S2 · шов</label>
           <label class="chk-row"><input type="checkbox" id="in-S3" /> S3 · шов</label>
         </div>
         <div class="grid-2">
           <div class="field"><label for="in-S2off">Сдвиг шва S2 от S1, мм</label><input type="text" inputmode="decimal" id="in-S2off" step="1" /></div>
-          <div class="field"><label for="in-S3off" title="Число 0 в поле - это не подпись. Ноль ставит центр шва S3 на край клапана B4.">Сдвиг шва S3 от S1, 0 мм - край B4</label><input type="text" inputmode="decimal" id="in-S3off" step="1" /></div>
+          <div class="field"><label for="in-S3off" title="Число 0 в поле - это не подпись. Ноль ставит центр шва S3 на край клапана B4.">Сдвиг S3 от S1, мм</label><input type="text" inputmode="decimal" id="in-S3off" step="1" /></div>
         </div>
         <p class="channel-line" id="channel-line" hidden></p>
+<details class="operator-help"><summary>Как задать швы и воздушный клапан</summary><div class="help-content"><div class="nozzle-diagram"><b>S1</b><span>35 мм</span><b>S2</b><span>35 мм</span><b>S3</b></div><p>Координата S1 рассчитывается автоматически из T1, B1 и B2. Положительные сдвиги S2 и S3 направлены к T2, отрицательные — к T1.</p><p>Для двух швов номинал S3 = +70 мм. При включении режима он задаётся автоматически; затем его можно изменить вручную. Введённый вручную ноль S3 — особый случай: центр шва ставится на границу B4/T2, а не на S1.</p><p>Отклонение от шага и обратный порядок вызывают предупреждение, но не перемещают швы. Шов за пределами полотна — ошибка. Ширина канала равна расстоянию между S1 и S3; нахлёст клапанов проверяется отдельно.</p></div></details>
       </div>
 
       <div class="card">
@@ -211,7 +224,8 @@
           <label class="chk-row"><input type="checkbox" id="in-transOn" /> Поперечные швы и мёртвые зоны</label>
           <span class="card-tag">по длине</span>
         </div>
-        <p class="seam-note">Серые поля не входят в заказ, пока галочка снята. Мёртвая зона - полоса внутрь от каждого поперечного шва.</p>
+        <p class="seam-note">Укажите ширину верхнего и нижнего швов и дополнительный отступ от них внутрь пакета.</p>
+<details class="operator-help"><summary>Пример поперечных швов</summary><div class="help-content"><p>При A = 700 мм, верхнем и нижнем швах по 20 мм и мёртвой зоне 10 мм с каждой стороны чистая зона составляет 640 мм. Размер A при этом остаётся 700 мм.</p><p>Швы и мёртвые зоны учитываются в проверке разрезов, фотометки и тиснения в клапане.</p></div></details>
         <div class="grid-3">
           <div class="field"><label for="in-topSeal">Шов верх (мм)</label><input type="text" inputmode="decimal" id="in-topSeal" min="0" max="150" step="1" /></div>
           <div class="field"><label for="in-botSeal">Шов низ (мм)</label><input type="text" inputmode="decimal" id="in-botSeal" min="0" max="150" step="1" /></div>
@@ -223,15 +237,16 @@
         <div class="card-hdr">
           <label class="chk-row"><input type="checkbox" id="in-embOn" /> Тиснение по полотну, полосы E1-E5</label>
         </div>
-        <p class="seam-note">E1-E5 - координаты полос от кромки T1. Серые поля и ширина ролика не входят в заказ, пока галочка снята. «По центру полосы» - центр ролика, не центр полотна. Кнопка у фальцев заполняет E1-E4, E5 остаётся пустым.</p>
+        <p class="seam-note">Выберите ролик и укажите координаты его установки. Каждое заполненное поле E — одна позиция ролика.</p>
+<details class="operator-help"><summary>Откуда измерять координату ролика</summary><div class="help-content"><p>Отсчёт всегда от наружного края T1, даже при зеркальном чертеже. Выберите, до какой точки ролика измерена координата:</p><div class="roller-example"><div><strong>По краю: E = 100 мм</strong><div class="roller-line"><span style="left:36%;width:35%"></span><i style="left:36%"></i></div><small>Рабочий интервал 100–162 мм</small></div><div><strong>По центру: E = 100 мм</strong><div class="roller-line"><span style="left:18.5%;width:35%"></span><i style="left:36%"></i></div><small>Рабочий интервал 69–131 мм</small></div></div><p>Пример для сплошного ролика 62 мм. Пустое поле — ролик не установлен; 0 — координата края полотна.</p></div></details><details class="operator-help"><summary>Типы роликов и симметрия</summary><div class="help-content"><p>Сплошной ролик: расчётный номинал 62 мм (60–63 мм по исходным данным). Ролик 30/10/30: две зоны по 30 мм с пропуском 10 мм. Общий габарит 70 мм.</p><p>Выбранный тип применяется ко всем E1–E5. Ручная ширина оставлена для старых заказов. Количество тиснильных роликов в наличии пока не подтверждено.</p><p>«Тиснение у фальцев» заполняет E1–E4 по заданному отступу; «Тиснение от E1» перестраивает E2–E4 по первой полосе. E5 остаётся без изменения. Проверьте полученные координаты.</p></div></details>
         <div class="grid-2 mb-6">
           <div class="field"><label for="in-embRollerId">Ролик тиснения (для всех E)</label><select id="in-embRollerId"><option value="manual">Ручная ширина / старый заказ</option><option value="solid62">62 мм (номинал 60–63)</option><option value="split70">30 / 10 / 30 мм</option></select></div>
           <div class="field"><label for="in-embW">Ширина ролика (мм)</label><input type="text" inputmode="decimal" id="in-embW" min="5" max="200" /></div>
           <div class="field">
             <label for="in-embAlign">Привязка координат</label>
             <select id="in-embAlign">
-              <option value="left">От кромки T1</option>
-              <option value="center">По центру полосы ролика</option>
+              <option value="left">По краю ролика</option>
+              <option value="center">По центру ролика</option>
             </select>
           </div>
         </div>
@@ -248,7 +263,8 @@
         <div class="card-hdr">
           <label class="chk-row"><input type="checkbox" id="in-perfOn" /> Перфорация иглами, полосы P1-P4</label>
         </div>
-        <p class="seam-note">P1-P4 - координаты полос от кромки T1. Серые поля не входят в заказ, пока галочка снята. «По центру полосы» - центр полосы игл, не центр полотна. Кнопка «симметрично» дописывает парную полосу и не пересчитывает остальные.</p>
+        <p class="seam-note">Выберите ролик и укажите координаты P1–P4. Калькулятор проверит рабочие зоны и количество роликов выбранного типа.</p>
+<details class="operator-help"><summary>Координаты, пропуск и наличие роликов</summary><div class="help-content"><p>При привязке по краю P = 100 мм для ролика 95 мм означает интервал 100–195 мм. При привязке по центру — 52,5–147,5 мм.</p><p>Для ролика 10/75/10 при начале 100 мм иглы находятся на участках 100–110 и 185–195 мм. Центральные 75 мм не перфорируются. Проверка пересечений учитывает игольчатые зоны; взаимное перекрытие роликов — их общий габарит.</p><p>Выбранный тип общий для P1–P4. Наличие: 95 мм — 6 шт., 73 мм — 2 шт., 37 мм — 1 шт., 10/75/10 — 2 шт. Ручная ширина не подтверждает наличие оснастки.</p><p>Разрешайте заход на фальц только по требованиям заказа. Автоподбор симметрии может изменить координату парной полосы.</p></div></details>
         <label class="chk-row mb-6" title="Без этой галочки заход перфорации на фальц B2 будет ошибкой."><input type="checkbox" id="in-perfAllowGusset" /> Разрешить перфорацию на фальцах B2</label>
         <div class="grid-2 mb-6">
           <div class="field"><label for="in-perfRollerId">Ролик перфорации (для всех P)</label><select id="in-perfRollerId"><option value="manual">Ручная ширина / старый заказ</option><option value="95">95 мм — 6 шт.</option><option value="73">73 мм — 2 шт.</option><option value="37">37 мм — 1 шт.</option><option value="split95">10 / 75 / 10 мм — 2 шт.</option></select></div>
@@ -256,8 +272,8 @@
           <div class="field">
             <label for="in-perfAlign">Привязка координат</label>
             <select id="in-perfAlign">
-              <option value="left">От кромки T1</option>
-              <option value="center">По центру полосы игл</option>
+              <option value="left">По краю ролика</option>
+              <option value="center">По центру ролика</option>
             </select>
           </div>
         </div>
@@ -271,28 +287,29 @@
 
       <div class="card">
         <div class="card-hdr"><span>Разрезы и тиснение в клапане</span></div>
-        <p class="seam-note">C и D - разрезы, F и G - тиснение в клапане. Серые числа не входят в заказ, пока галочка блока снята. 3x6 - это 3 столбца на 6 рядов. F считается от кромки T1, не от края клапана.</p>
+        <p class="seam-note">Внешние разрезы располагают на клапане B3, внутренние — на B4. Координаты задаются на развёртке всего полотна.</p>
+<details class="operator-help"><summary>Как измерить C, D, F и G</summary><div class="help-content"><p><strong>C1/C2:</strong> расстояние от T1 до центра сетки разрезов. <strong>D1/D2:</strong> расстояние от верхнего края до начала первого ряда.</p><p>Сетка 3×6 — три столбца и шесть рядов. В модели шаги 7 и 14 мм, длина насечки 9 мм; это настройки калькулятора, а не подтверждённая оснастка.</p><p><strong>F:</strong> координата центра зоны тиснения в клапане; <strong>G:</strong> координата её верхнего края. Расчётный прямоугольник 28×95 мм. Это отдельная операция, не полосы E.</p></div></details>
         <div class="mb-8">
           <label class="chk-row mb-5"><input type="checkbox" id="in-cutExtOn" /> Внешние разрезы (C1 / D1)</label>
           <div class="grid-3">
-            <div class="field"><label for="in-C1">C1 · от кромки T1 по ширине</label><input type="text" inputmode="decimal" id="in-C1" min="0" /></div>
-            <div class="field"><label for="in-D1">D1 · от верхнего края по длине</label><input type="text" inputmode="decimal" id="in-D1" min="0" /></div>
+            <div class="field"><label for="in-C1">C1 · центр сетки по ширине</label><input type="text" inputmode="decimal" id="in-C1" min="0" /></div>
+            <div class="field"><label for="in-D1">D1 · начало сетки по длине</label><input type="text" inputmode="decimal" id="in-D1" min="0" /></div>
             <div class="field"><label for="in-cutExtPat">Сетка, столбцы x ряды</label><input type="text" id="in-cutExtPat" title="3x6 значит 3 столбца на 6 рядов" /></div>
           </div>
         </div>
         <div class="mb-8">
           <label class="chk-row mb-5"><input type="checkbox" id="in-cutIntOn" /> Внутренние разрезы (C2 / D2)</label>
           <div class="grid-3">
-            <div class="field"><label for="in-C2">C2 · от кромки T1 по ширине</label><input type="text" inputmode="decimal" id="in-C2" min="0" /></div>
-            <div class="field"><label for="in-D2">D2 · от верхнего края по длине</label><input type="text" inputmode="decimal" id="in-D2" min="0" /></div>
+            <div class="field"><label for="in-C2">C2 · центр сетки по ширине</label><input type="text" inputmode="decimal" id="in-C2" min="0" /></div>
+            <div class="field"><label for="in-D2">D2 · начало сетки по длине</label><input type="text" inputmode="decimal" id="in-D2" min="0" /></div>
             <div class="field"><label for="in-cutIntPat">Сетка, столбцы x ряды</label><input type="text" id="in-cutIntPat" title="3x6 значит 3 столбца на 6 рядов" /></div>
           </div>
         </div>
         <div>
           <label class="chk-row mb-5"><input type="checkbox" id="in-fgOn" /> Тиснение в клапане (F / G)</label>
           <div class="grid-2">
-            <div class="field"><label for="in-F">F · от кромки T1 по ширине</label><input type="text" inputmode="decimal" id="in-F" min="0" /></div>
-            <div class="field"><label for="in-G">G · от верхнего края по длине</label><input type="text" inputmode="decimal" id="in-G" min="0" /></div>
+            <div class="field"><label for="in-F">F · центр зоны по ширине</label><input type="text" inputmode="decimal" id="in-F" min="0" /></div>
+            <div class="field"><label for="in-G">G · начало зоны по длине</label><input type="text" inputmode="decimal" id="in-G" min="0" /></div>
           </div>
         </div>
       </div>
@@ -302,7 +319,8 @@
           <label class="chk-row"><input type="checkbox" id="in-pmOn" /> Фотометка</label>
           <label for="in-pmColor" class="chk-row">Цвет метки <span id="pm-color-name">чёрный</span><input type="color" id="in-pmColor" value="#000000" class="color-in" /></label>
         </div>
-        <p class="seam-note">Серые поля не входят в заказ, пока галочка снята. Ширина и высота - размер метки, «от кромки» и «от верхнего края» - отступы, не размер.</p>
+        <p class="seam-note">Укажите размер метки и положение её начального угла: X от наружного края T1, Y от верхнего края полотна.</p>
+<details class="operator-help"><summary>Пример координат фотометки</summary><div class="help-content"><p>Метка 40×15 мм, X = 60 мм, Y = 70 мм занимает по ширине 60–100 мм и по длине 70–85 мм. Цвет выбирается в заголовке блока. При зеркальном виде координаты не меняются.</p></div></details>
         <div class="grid-2">
           <div class="field"><label for="in-pmW">Ширина (мм)</label><input type="text" inputmode="decimal" id="in-pmW" min="2" max="150" /></div>
           <div class="field"><label for="in-pmH">Высота (мм)</label><input type="text" inputmode="decimal" id="in-pmH" min="2" max="150" /></div>
@@ -316,6 +334,7 @@
     <div class="tab-body" id="tab-om">
       <div class="card">
         <div class="card-hdr"><span>Загрузка оригинал-макета (ОМ)</span><span class="card-tag">PNG / JPG / WebP</span></div>
+<p class="seam-note">Загрузите изображение одного полного шага полотна B × A. Если в файле есть поля, размерные линии или несколько повторов, выделите только нужный участок.</p>
         <div class="om-dropzone" id="om-dropzone" onclick="FFS.triggerUploadOM()">
           <div class="om-drop-title" id="om-file-label">Нажмите или перетащите картинку макета</div>
           <div class="om-drop-sub" id="om-file-meta">PNG, JPG, WebP. Картинка ляжет на чертёж и на рукав</div>
@@ -337,17 +356,18 @@
           <input type="checkbox" id="in-omHideLabels3D" checked /> Скрыть фон и надпись ЛИЦО на 3D
         </label>
         <div class="field mb-7">
-          <label for="in-omOpacity2D"><span>Прозрачность макета на 2D</span><span id="lbl-omOp2D" class="mono-val">55%</span></label>
+          <label for="in-omOpacity2D"><span>Непрозрачность ОМ на 2D</span><span id="lbl-omOp2D" class="mono-val">55%</span></label>
           <input type="range" id="in-omOpacity2D" min="0" max="100" step="1" value="55" />
         </div>
         <div class="field">
-          <label for="in-omOpacity3D"><span>Прозрачность макета на 3D</span><span id="lbl-omOp3D" class="mono-val">100%</span></label>
+          <label for="in-omOpacity3D"><span>Непрозрачность ОМ на 3D</span><span id="lbl-omOp3D" class="mono-val">100%</span></label>
           <input type="range" id="in-omOpacity3D" min="0" max="100" step="1" value="100" />
         </div>
       </div>
 
       <div class="card">
         <div class="card-hdr"><span>Ориентация и подгонка краёв</span><span class="card-tag">Обрезка %</span></div>
+<details class="operator-help"><summary>Как совместить ОМ с чертежом</summary><div class="help-content"><p>1. Выделите границы одного шага полотна. 2. Сравните пропорции B/A. 3. При необходимости отразите или поверните изображение. 4. Проверьте кромку T1, лицо, фальцы и стык S1.</p><p>Обрезка задаётся в процентах исходного изображения, не в миллиметрах. Отражение ОМ меняет только изображение; зеркало чертежа меняет вид всей развёртки. Непрозрачность 0% скрывает макет, 100% показывает полностью.</p></div></details>
         <div class="grid-2 mb-7">
           <label class="chk-row" id="lbl-omFlipX" title="Сейчас на макете кромка T1 слева. Это отражение картинки, не зеркало чертежа.">
             <input type="checkbox" id="in-omFlipX" /> <span id="txt-omFlipX">Макет, кромка T1 слева</span>
@@ -370,6 +390,7 @@
       <div class="card">
         <div class="card-hdr"><span>Проверка заказа</span></div>
         <div id="order-check-summary" class="pill" role="status"></div>
+<details class="operator-help"><summary>Как читать результат проверки</summary><div class="help-content"><p><strong>Ошибка:</strong> найдена несовместимость по правилам калькулятора — исправьте параметр. <strong>Предупреждение:</strong> требуется оценка технолога. <strong>Не проверено:</strong> недостаточно данных. <strong>Справка:</strong> пояснение без ошибки.</p><p>Нажмите замечание, чтобы перейти к соответствующему полю, если переход доступен. Отсутствие ошибок не является разрешением на запуск: фактическая оснастка, свойства материала и производственные допуски подтверждаются отдельно.</p></div></details>
         <div id="sym-list" class="sym-list"></div>
       </div>
     </div>
@@ -391,7 +412,7 @@
           <label class="chk-row chk-sm" title="Показать цветные зоны участков полотна"><input type="checkbox" id="in-zones" checked /> Цвет участков</label>
           <button class="btn btn-xs" onclick="FFS.reset2DView()">Сброс вида</button>
         </div>
-        <p class="pane-hint">Клик по размеру на чертеже открывает ввод. Тяните чертёж, чтобы сдвинуть. Колесо меняет масштаб. Надпись «пара S1» и линия S1 - два края одного шва. Полоска между чертежом и рукавом меняет их ширину. Надпись ЛИЦО - подпись программы, не краска заказа.</p>
+        <p class="pane-hint">Нажмите размер для редактирования. Колесо мыши — масштаб, перетаскивание — перемещение. Граница между 2D и 3D меняет ширину окон.</p>
       </div>
       <div class="canvas-wrap" id="wrap-2d">
         <canvas id="canvas2d"></canvas>
@@ -428,7 +449,7 @@
           <button class="cam-btn" onclick="FFS.setCameraPreset('top')">Торец сверху</button>
         </div>
         <div class="xz-box">
-          <div class="xz-hdr"><span>Сечение, тот же ход</span><span id="xz-pct" class="accent-light">65%</span></div>
+          <div class="xz-hdr"><span>Поперечное сечение</span><span id="xz-pct" class="accent-light">65%</span></div>
           <canvas id="canvas-xz" width="182" height="76"></canvas>
         </div>
       </div>
@@ -437,7 +458,7 @@
           <span>Сворачивание рукава</span>
           <span class="fold-val" id="fold-label">65%</span>
         </div>
-        <p class="fold-note">Сечение повторяет этот же процент, своей ручки у него нет. Оранжевый - клапан B3, зелёный - фальц B2, синий - лицо B1, фиолетовый - клапан B4. Красная точка на линии - шов S1.</p>
+        <p class="fold-note">Ползунок управляет 3D-моделью и сечением одновременно. Цвета: B3 — оранжевый, B2 — зелёный, B1 — синий, B4 — фиолетовый. Точки обозначают активные швы.</p>
         <div class="fold-ctrl">
           <button class="btn btn-primary btn-play" id="btn-play" onclick="FFS.togglePlay()">▶</button>
           <input type="range" id="in-fold" min="0" max="100" step="0.5" value="65" />
@@ -495,6 +516,7 @@
   </div>
 </div>
 
+<dialog id="quick-start-help" class="quick-start-help" aria-labelledby="quick-start-title"><div class="quick-start-head"><h2 id="quick-start-title">Первый расчёт FFS-упаковки</h2><form method="dialog"><button class="btn" aria-label="Закрыть инструкцию">Закрыть</button></form></div><p>Калькулятор проверяет развёртку полотна, положение операций и формирование рукава. Все размеры и координаты задаются в миллиметрах, если не указано иное.</p><ol><li><strong>Размеры.</strong> Возьмите A и B из заказа или ОМ, задайте B1, B2, B3, T1, T2. При известной ширине B оставьте авторасчёт B4.</li><li><strong>Швы и обработка.</strong> Выберите тип рукава. Включите только предусмотренные заказом операции; укажите оснастку и координаты. Серые поля отключённых операций не учитываются.</li><li><strong>Макет.</strong> Загрузите изображение одного шага, при необходимости обрежьте поля и совместите с T1 и лицом.</li><li><strong>Проверка.</strong> Устраните ошибки, изучите предупреждения. Сверьте доступную оснастку и условия производства.</li><li><strong>Сохранение.</strong> Заказ хранится в текущем браузере. Экспорт JSON позволяет перенести его или сделать резервную копию. «Печать / PDF» формирует лист расчёта.</li></ol><p><strong>Координаты:</strong> X от наружного края T1, Y от верхнего края. Зеркальный вид не меняет отсчёт.</p><p><strong>3D:</strong> 0% — полотно, 50% — рукав, 100% — сложенные фальцы. «Плоский рукав» уменьшает условные зазоры, «Только ОМ» скрывает технологическую графику, «Слои насквозь» делает модель полупрозрачной. Это визуализация, не измерение толщины материала.</p><p>Для знакомства нажмите «Учебный пример» в верхней панели.</p></dialog>
 <article id="print-sheet" aria-label="Лист расчёта"></article>
 
 <!-- TOAST NOTIFICATION -->

@@ -896,3 +896,33 @@ button.check-item:hover, button.check-item:focus-visible { background: #eff6ff; 
   #print-sheet th, #print-sheet td { padding: 0.7mm 1.5mm; border: 1px solid #ddd; text-align: left; overflow-wrap: anywhere; }
   #print-sheet th { width: 29%; }
 }
+
+/* Operator help: compact defaults, details on demand. */
+.field-help { display:block; font-size:11px; line-height:1.35; color:#526174; font-weight:400; margin-top:3px; }
+.operator-help { border-top:1px solid var(--border-soft); margin:7px 0; padding-top:6px; color:#334155; font-size:12px; line-height:1.5; }
+.operator-help summary { color:#1d4ed8; cursor:pointer; font-weight:650; }
+.operator-help summary:focus-visible { outline:2px solid #2563eb; outline-offset:3px; }
+.help-content { padding:7px 0 2px; }
+.help-content p { margin:5px 0 8px; }
+.web-diagram { display:flex; align-items:stretch; min-height:40px; border:1px solid #94a3b8; border-radius:4px; overflow:hidden; }
+.web-diagram span { flex:1; display:grid; place-items:center; min-width:0; background:#e2e8f0; border-right:1px solid #94a3b8; font-weight:700; font-size:10px; }
+.web-diagram span:last-child { border-right:0; }
+.web-diagram .zone-b3 { flex:2; background:#ffedd5; }
+.web-diagram .zone-b2 { flex:1.7; background:#dcfce7; }
+.web-diagram .zone-b1 { flex:3; background:#dbeafe; }
+.web-diagram .zone-b4 { flex:2; background:#ede9fe; }
+.help-axis { font-size:11px; }
+.nozzle-diagram { display:flex; align-items:center; justify-content:space-between; padding:9px 4px; }
+.nozzle-diagram b { padding:5px 8px; background:#e2e8f0; border-radius:4px; }
+.nozzle-diagram span { font-size:11px; color:#475569; }
+.roller-example { display:grid; gap:9px; }
+.roller-line { height:26px; position:relative; border:1px solid #94a3b8; border-radius:3px; background:#f8fafc; margin:4px 0; }
+.roller-line span { position:absolute; top:0; bottom:0; background:#bfdbfe; border:1px solid #2563eb; }
+.roller-line i { position:absolute; top:-3px; bottom:-3px; border-left:2px dashed #dc2626; }
+.quick-start-help { box-sizing:border-box; width:min(660px,92vw); max-height:85vh; overflow:auto; border:1px solid #cbd5e1; border-radius:12px; padding:22px; background:#fff; color:#1e293b; font:14px/1.6 Arial,sans-serif; box-shadow:0 12px 40px #0f172a30; }
+.quick-start-help::backdrop { background:#0f172a80; }
+.quick-start-head { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:12px; }
+.quick-start-head h2 { font-size:19px; line-height:1.3; margin:0; }
+.quick-start-help ol { padding-left:22px; margin:12px 0; }
+.quick-start-help li { margin-bottom:9px; }
+.quick-start-help p { margin:10px 0; }
