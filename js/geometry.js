@@ -745,44 +745,57 @@
     const W = st.perfW;
     const pAlign = st.perfAlign || 'left';
     const shift = pAlign === 'center' ? W / 2 : 0;
+    const roller = FFS.perfRoller(st);
+    const notes = [];
+    // Validate each proposed change atomically, retaining manually entered positions on failure.
+    const propose = (changes, description) => {
+      const next = st.P.slice();
+      for (const [index, value] of changes) next[index] = value;
+      const count = next.filter(v => v !== null).length;
+      if (roller && count > roller.count) {
+        notes.push(`${description}: нужно ${count} роликов ${roller.label}, в наличии ${roller.count}. Координаты не изменены.`);
+        return false;
+      }
+      for (const [index, value] of changes) {
+        const bounds = FFS.getStripBounds(value, W, pAlign);
+        const checks = [];
+        FFS.perfWorkingZones(st, value).forEach(b => FFS.pushStripHits(checks, '', b, st, g, st.perfAllowGusset));
+        const overlaps = next.some((v, j) => {
+          if (v === null || j === index) return false;
+          const other = FFS.getStripBounds(v, W, pAlign);
+          return Math.min(bounds.right, other.right) - Math.max(bounds.left, other.left) > 0.000001;
+        });
+        if (overlaps || checks.some(row => row.status === 'err')) {
+          notes.push(`${description}: нет свободного места без пересечений. Координаты не изменены.`);
+          return false;
+        }
+      }
+      for (const [index, value] of changes) st.P[index] = value;
+      return true;
+    };
     const mirrorTo = (src, dst) => {
       const original = FFS.getStripBounds(st.P[src], W, pAlign);
       const left = 2 * g.xCenter - original.right;
-      const checks = [];
-      FFS.perfWorkingZones(st, left + shift).forEach(b => FFS.pushStripHits(checks, '', b, st, g, st.perfAllowGusset));
-      const overlaps = st.P.some((v, index) => {
-        if (v === null || index === dst) return false;
-        const strip = FFS.getStripBounds(v, W, pAlign);
-        return left < strip.right - 1e-7 && left + W > strip.left + 1e-7;
-      });
-      if (overlaps || checks.some(row => row.status === 'err')) {
-        FFS.ui.symNote = `Для перфорации P${src + 1} нет свободного места симметрично`;
-        return;
-      }
-      st.P[dst] = left + shift;
+      propose([[dst, left + shift]], `Для перфорации P${src + 1} → P${dst + 1}`);
     };
 
     FFS.ui.symNote = '';
     st.perfOn = true;
     [[0, 1], [2, 3]].forEach(([i, j]) => {
-      if (st.P[i] !== null && st.P[j] === null) mirrorTo(i, j);
-      else if (st.P[i] === null && st.P[j] !== null) mirrorTo(j, i);
-      else if (st.P[i] !== null && st.P[j] !== null) mirrorTo(i, j);
+      if (st.P[i] !== null) mirrorTo(i, j);
+      else if (st.P[j] !== null) mirrorTo(j, i);
       else if (i === 0) {
         const margin = Math.max(st.symMargin, Math.abs(st.B2tolM), st.B2tolP);
         const left = st.perfAllowGusset && W <= st.B2 ? g.s2 + (st.B2 - W) / 2 : g.s4 + margin;
         const right = 2 * g.xCenter - left - W;
-        const checks = [];
-        FFS.perfWorkingZones(st, left + shift).forEach(b => FFS.pushStripHits(checks, '', b, st, g, st.perfAllowGusset));
-        FFS.perfWorkingZones(st, right + shift).forEach(b => FFS.pushStripHits(checks, '', b, st, g, st.perfAllowGusset));
-        if (right < left + W || checks.some(row => row.status === 'err')) {
-          FFS.ui.symNote = 'Для двух отдельных полос недостаточно места. Укажите координаты вручную.';
+        if (right < left + W) {
+          notes.push('Для двух отдельных полос недостаточно места. Укажите координаты вручную.');
         } else {
-          st.P[0] = left + shift;
-          st.P[1] = right + shift;
+          propose([[0, left + shift], [1, right + shift]], 'Для перфорации P1 и P2');
         }
       }
     });
+    FFS.ui.symNote = notes.join(' ');
 
     if (typeof FFS.syncStateToInputs === 'function') FFS.syncStateToInputs();
     if (typeof FFS.updateAll === 'function') FFS.updateAll(false);
