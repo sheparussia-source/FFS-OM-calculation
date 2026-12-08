@@ -155,11 +155,9 @@
         text: `Номинал ${FFS.formatNum(nominal)} мм, факт ${FFS.formatNum(fact)} мм, отклонение ${FFS.formatNum(delta)} мм. Координаты не сдвигаются.`
       });
     }
-    // Реальный макет двухшовного рукава подтверждает S1 → S3 от T1.
-    // Порядок с участием S2 пока сохранён без изменений до отдельного согласования.
+    // Подтверждённое расположение форсунок от T1: S1 → S2 → S3.
     // Совпадение не называется обратным порядком: для него отдельное предупреждение.
-    const confirmedPair = st.S1 && st.S3 && !st.S2;
-    const expected = (confirmedPair ? ['S1', 'S3'] : ['S3', 'S2', 'S1']).filter(name => pos[name] != null);
+    const expected = ['S1', 'S2', 'S3'].filter(name => pos[name] != null);
     const rank = Object.fromEntries(expected.map((name, i) => [name, i]));
     let reversed = false;
     for (let i = 0; i < expected.length; i++) {
@@ -213,6 +211,11 @@
       }
     }
     return rows;
+  };
+
+  FFS.MAX_MACHINE_WEB_WIDTH = 1500;
+  FFS.machineWidthError = function (B) {
+    return B > FFS.MAX_MACHINE_WEB_WIDTH ? { label: 'Максимальная ширина полотна ФФМ', status: 'err', field: 'B', text: `Ширина ${FFS.formatNum(B)} мм превышает предел 1500 мм на ${FFS.formatNum(B - 1500)} мм.` } : null;
   };
 
   FFS.assessWidthBalance = function (B, sumB) {
