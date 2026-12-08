@@ -542,3 +542,31 @@ test('embossing split gap does not intersect a longitudinal seam',()=>{
   s.E[0]=g.seamS1-15;
   assert.ok(F.analyzeEmbossingAndPerf(s).some(r=>r.label.includes('Тиснение E1.1')&&r.label.includes('шов S1')&&r.status==='err'));
 });
+
+require('../js/geometry-summary.js');
+function summary(s){
+ const g=F.getGeom(s);
+ return F.geometrySummaryModel(s,g,F.assessWidthBalance(s.B,g.sumB),F.assessBackClosure(g.backOverlap),F.evalPolytexTooling(s),F.describeChannel(s,g),F.machineWidthError(s.B));
+}
+test('geometry summary separates width balance, machine limit and tooling',()=>{
+ const s=order({});
+ const before=JSON.stringify(s),a=summary(s);
+ assert.equal(a.length,6);
+ assert.equal(a[0].status,'ok');assert.equal(a[1].status,'ok');
+ assert.equal(a[2].status,'ok');assert.equal(a[4].status,'info');
+ assert.equal(a[3].rows.find(r=>r[0]==='S2')[1],'Не используется');
+ assert.equal(JSON.stringify(s),before);
+ const wide=summary(order({B:1600,autoB4:true}));
+ assert.equal(wide[0].status,'ok');assert.equal(wide[1].status,'err');
+});
+test('geometry summary handles negative B4, enabled seams, transverse geometry and mirror',()=>{
+ const bad=summary(order({B:500,autoB4:true}));
+ assert.equal(bad[2].status,'err');
+ assert.match(bad[2].rows.find(r=>r[0]==='Внутренний клапан B4')[1],/Не хватает/);
+ const s=order({B:940,S3:true,S3off:70,transOn:true,mirror2d:true});
+ const a=summary(s);
+ assert.equal(a[3].rows.find(r=>r[0]==='Расстояние S1–S3')[1],'70 мм');
+ assert.equal(a[5].rows.find(r=>r[0]==='Кромка T1 на чертеже')[1],'Справа');
+ assert.equal(a[5].rows.find(r=>r[0]==='Чистая зона по длине')[1],'640 мм');
+ assert.deepEqual(a[3],summary({...s,mirror2d:false})[3]);
+});
