@@ -18,7 +18,11 @@
     ws.classList.remove('mode-2d', 'mode-3d');
     if (mode === '2d') ws.classList.add('mode-2d');
     if (mode === '3d') ws.classList.add('mode-3d');
-    ['split', '2d', '3d'].forEach(m => $('vm-' + m).classList.toggle('active', m === mode));
+    ['split', '2d', '3d'].forEach(m => {
+      const button = $('vm-' + m);
+      button.classList.toggle('active', m === mode);
+      button.setAttribute('aria-pressed', String(m === mode));
+    });
     setTimeout(() => { FFS.resize2D(); FFS.resize3D(); }, 20);
   };
 
@@ -500,10 +504,21 @@
       warn3d.style.display = 'none';
     }
 
+    // Compact header labels; retain the complete diagnostic in the tooltip.
+    bb.title = bb.textContent + '. Максимальная ширина линии — 1500 мм.';
+    if (machineWidth) {
+      bb.className = 'pill pill-err';
+      bb.title += ' ' + machineWidth.text;
+    }
+    bb.textContent = balance.status === 'err' || machineWidth ? 'Полотно: ошибка' : 'Полотно: ОК';
+    bBack.title = bBack.textContent;
+    bBack.textContent = errs3d.length ? 'Рукав: ошибка' : warnings.length ? 'Рукав: внимание' : 'Рукав: ОК';
+
     const tl = FFS.evalPolytexTooling(S);
     const bt = $('badge-tooling');
     bt.className = 'pill ' + tl.cls;
-    bt.textContent = tl.text;
+    bt.textContent = 'Polytex: ' + tl.text.replace(/^Polytex оснастка\s*/, '').replace('вне маленьких, средних и больших', 'вне диапазона');
+    bt.title = tl.detail;
     bt.dataset.hint = tl.hint;
     const toolingHint = $('tooling-hint');
     if (toolingHint && !toolingHint.hidden) toolingHint.textContent = tl.hint;
