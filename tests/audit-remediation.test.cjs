@@ -609,8 +609,10 @@ test('audit BUG-02: auto placement respects stock, including empty pair and occu
 });
 test('audit BUG-03: empty pair does not overlap existing positions',()=>{
  const result=autoPerf({perfRollerId:'95',P:[null,null,320,350]});
- assert.deepEqual(result.after,[null,null,320,350]);
+ // P1/P2 proposal must be rejected; independent P3/P4 repair remains valid.
+ assert.deepEqual(result.after,[null,null,320,441]);
  assert.match(result.note,/P1 и P2/);
+ assert.ok(!F.analyzeEmbossingAndPerf(result.state).some(r=>r.status==='err'));
 });
 test('auto placement preserves valid pairs and split-zone geometry for either alignment',()=>{
  for(const id of ['95','73','split95'])for(const perfAlign of ['left','center']){
