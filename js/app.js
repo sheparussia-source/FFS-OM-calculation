@@ -422,6 +422,8 @@
     bBack.title = 'Две сверки: тыл закрывается клапанами B3 и B4, фальцы B2 входят в лицо B1. Нахлёст сам по себе не ошибка.';
     const warn3d = $('warn-3d');
     const errs3d = [];
+    const machineWidth = FFS.machineWidthError(S.B);
+    if (machineWidth) { rows.push(machineWidth); errs3d.push(machineWidth.text); }
 
     if (S.B4 < 0) {
       errs3d.push(`Не хватает ширины полотна. Внутренний клапан B4 получается ${FFS.formatNum(S.B4)} мм: это не ширина клапана, а нехватка полотна. Зазор тыла от этого больше.`);
