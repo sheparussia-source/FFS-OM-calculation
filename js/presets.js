@@ -93,7 +93,7 @@
     B3: 150, B4: 150, T1: 8, T2: 32, t1InB3: false,
     productMode: 'one', S1: true, S2: false, S3: false, S2off: 35, S3off: 0, S3atS1: false,
     symMode: 'face_back', symMargin: 15, showZones: true, mirror2d: false,
-    embOn: false, embW: 62, embAlign: 'left', E: [null, null, null, null, null],
+    embOn: false, embW: 62, embRollerId: 'manual', embAlign: 'left', E: [null, null, null, null, null],
     perfOn: false, perfAllowGusset: false, perfW: 25, perfRollerId: 'manual', perfAlign: 'left', P: [null, null, null, null],
     cutExtOn: false, C1: 50, D1: 80, cutExtPat: '3x6',
     cutIntOn: false, C2: 750, D2: 250, cutIntPat: '3x6',
@@ -150,6 +150,9 @@
     }
     if (!['face_back', 'off'].includes(base.symMode)) base.symMode = 'face_back';
     if (!['left', 'center'].includes(base.embAlign)) base.embAlign = 'left';
+    const embWidths = {solid62:62,split70:70};
+    base.embRollerId = Object.hasOwn(embWidths,raw.embRollerId) ? raw.embRollerId : 'manual';
+    if (base.embRollerId !== 'manual') base.embW = embWidths[base.embRollerId];
     if (!['left', 'center'].includes(base.perfAlign)) base.perfAlign = 'left';
     const rollerWidths = {'95':95,'73':73,'37':37,split95:95};
     base.perfRollerId = Object.hasOwn(rollerWidths, raw.perfRollerId) ? raw.perfRollerId : 'manual';
