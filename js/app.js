@@ -241,7 +241,8 @@
     const colorLabel = $('pm-color-name');
     if (colorLabel) colorLabel.textContent = colorCaption(st.pmColor);
     setFieldsOff(['in-topSeal', 'in-botSeal', 'in-deadZone'], !st.transOn);
-    setFieldsOff(['in-embW', 'in-embAlign', 'in-E1', 'in-E2', 'in-E3', 'in-E4', 'in-E5'], !st.embOn);
+    setFieldsOff(['in-embRollerId', 'in-embW', 'in-embAlign', 'in-E1', 'in-E2', 'in-E3', 'in-E4', 'in-E5'], !st.embOn);
+    $('in-embW').disabled = !st.embOn || st.embRollerId !== 'manual';
     setFieldsOff(['in-perfAllowGusset', 'in-perfRollerId', 'in-perfW', 'in-perfAlign', 'in-P1', 'in-P2', 'in-P3', 'in-P4'], !st.perfOn);
     $('in-perfW').disabled = !st.perfOn || st.perfRollerId !== 'manual';
     setFieldsOff(['in-C1', 'in-D1', 'in-cutExtPat'], !st.cutExtOn);
@@ -286,6 +287,7 @@
 
     $('in-embOn').checked = S.embOn;
     $('in-embW').value = FFS.formatNum(S.embW);
+    $('in-embRollerId').value = S.embRollerId || 'manual';
     $('in-embAlign').value = S.embAlign;
     for (let i = 0; i < 5; i++) $('in-E' + (i + 1)).value = S.E[i] == null ? '' : FFS.formatNum(S.E[i]);
 
@@ -665,7 +667,10 @@
       }
 
       S.embOn = $('in-embOn').checked;
-      S.embW = readNum('in-embW', 'embW', 5, 200, onReplace);
+      S.embRollerId = $('in-embRollerId').value;
+      const embRoller = FFS.embRoller(S);
+      S.embW = embRoller ? embRoller.width : readNum('in-embW', 'embW', 5, 200, onReplace);
+      if (embRoller) $('in-embW').value = FFS.formatNum(S.embW);
       S.embAlign = $('in-embAlign').value;
       for (let i = 0; i < 5; i++) S.E[i] = readOptNum('in-E' + (i + 1), onReplace);
 
