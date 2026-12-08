@@ -416,8 +416,8 @@ test('порядок швов от кромки T1: прямая и обратн
   const pairs = [
     { S1: true, S2: true, S3: false, S2off: -35, S3off: 0, expect: null },
     { S1: true, S2: true, S3: false, S2off: 35, S3off: 0, expect: 'S1 → S2' },
-    { S1: true, S2: false, S3: true, S2off: 80, S3off: -70, expect: null },
-    { S1: true, S2: false, S3: true, S2off: 80, S3off: 70, expect: 'S1 → S3' },
+    { S1: true, S2: false, S3: true, S2off: 80, S3off: -70, expect: 'S3 → S1' },
+    { S1: true, S2: false, S3: true, S2off: 80, S3off: 70, expect: null },
     { S1: false, S2: true, S3: true, S2off: -10, S3off: -45, expect: null },
     { S1: false, S2: true, S3: true, S2off: -10, S3off: 20, expect: 'S2 → S3' }
   ];
@@ -461,4 +461,26 @@ test('перекрытие тиснения 0.4 мм не показываетс
   assert.ok(row);
   assert.match(row.text, /Перекрытие 0\.4 мм/);
   assert.equal(row.status, 'err');
+});
+
+test('production reference B870: two seams S1/S3, positive shift and mirror', () => {
+  const s = order({ A: 630, B: 870, B1: 250, B2: 130, B3: 183, T1: 8, T2: 32,
+    B2tolM: -6, B2tolP: 6, t1InB3: false, autoB: false, autoB4: true,
+    S1: true, S2: false, S3: true, S3off: 70, S3atS1: false, productMode: 'channel' });
+  assert.equal(s.B4, 137);
+  const g = F.getGeom(s);
+  assert.equal(g.seamS1, 768);
+  assert.equal(g.seamS3, 838);
+  assert.equal(g.backOverlap, 70);
+  assert.equal(g.channel.width, 70);
+  assert.equal(g.seamErrors.length, 0);
+  assert.equal(F.describeChannel(s, g).status, 'ok');
+  assert.deepEqual(F.seamPitchWarnings(s, g), []);
+  assert.deepEqual(F.seamPitchWarnings({ ...s, mirror2d: !s.mirror2d }), []);
+  const reverse = { ...s, S3off: -70 };
+  assert.equal(F.seamPitchWarnings(reverse).filter(row => row.label === 'Порядок швов').length, 1);
+  assert.equal(F.seamPitchWarnings(reverse).filter(row => row.label.startsWith('Шаг')).length, 0);
+  const shorter = { ...s, S3off: 60 };
+  assert.equal(F.seamPitchWarnings(shorter).filter(row => row.label.startsWith('Шаг')).length, 1);
+  assert.equal(F.seamPitchWarnings(shorter).filter(row => row.label === 'Порядок швов').length, 0);
 });
