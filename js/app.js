@@ -509,32 +509,7 @@
     if (toolingHint && !toolingHint.hidden) toolingHint.textContent = tl.hint;
     if (tl.cls === 'pill-warn') rows.push({ label: 'Оснастка Polytex', status: 'warn', text: tl.detail, field: 'B2' });
 
-    const valveLine = (S.t1InB3
-      ? `Внешний клапан без кромки: <b>${FFS.formatNum(g.b3Net)} мм</b>. В поле B3 <b>${FFS.formatNum(S.B3)} мм</b>, из них кромка T1 <b>${FFS.formatNum(S.T1)} мм</b>`
-      : `Внешний клапан B3: <b>${FFS.formatNum(g.b3Net)} мм</b>, кромка T1 <b>${FFS.formatNum(S.T1)} мм</b> в него не входит`) +
-      `. Внутренний клапан B4: <b>${FFS.formatNum(S.B4)} мм</b>` +
-      (S.autoB4 ? (S.B4 < 0 ? ' (считается из остатка ширины, минус значит полотна не хватает)' : ' (считается из остатка ширины)') : '');
-    const seamBits = [`шов S1 <b>${FFS.formatNum(g.seamS1)} мм</b>`];
-    if (S.S2) seamBits.push(`шов S2 <b>${FFS.formatNum(g.seamS2)} мм</b>`);
-    if (S.S3) seamBits.push(`шов S3 <b>${FFS.formatNum(g.seamS3)} мм</b>`);
-    const seamLine = `От наружного края кромки T1: ${seamBits.join(', ')}. S1 рассчитывается по T1, B1 и B2, а не по общей ширине B`;
-    const schemeLine = S.scheme === 'A2'
-      ? 'A2: условная подпись лица повёрнута на 180°. Оригинал-макет ориентируется отдельно во вкладке «Макет».'
-      : 'A1: условная подпись лица без поворота. Надпись «ЛИЦО» не является печатью заказа.';
-    const summaryLines = [
-      `Сумма участков полотна: <b>${FFS.formatNum(g.sumB)} мм</b> (ширина B = ${FFS.formatNum(S.B)} мм${S.autoB ? ', считается как сумма участков' : ''}${S.autoB4 ? ', лишняя и недостающая ширина уходит в клапан B4' : ''})`,
-      `Ось лица <b>${g.xCenter.toFixed(1)} мм</b> - середина лица на полотне, это не ширина поля B1 <b>${FFS.formatNum(S.B1)} мм</b>. Лицо на полотне от <b>${FFS.formatNum(g.s4)}</b> до <b>${FFS.formatNum(g.s5)} мм</b>`,
-      valveLine,
-      seamLine,
-      ...(channelInfo ? [channelInfo.text] : []),
-      `${S.mirror2d ? 'Кромка T1 на чертеже справа, чертёж зеркальный.' : 'Кромка T1 на чертеже слева.'} ${schemeLine}`
-    ];
-    if (S.transOn) {
-      const tr = FFS.getTransverseGeom(S);
-      summaryLines.push(`Чистая высота шага <b>${FFS.formatNum(tr.effA)} мм</b>. Длина пакета A <b>${FFS.formatNum(S.A)} мм</b>, из неё швы ${FFS.formatNum(S.topSeal)} и ${FFS.formatNum(S.botSeal)} мм и мёртвая зона ${FFS.formatNum(S.deadZone)} мм внутрь от каждого шва.`);
-    }
-    summaryLines.push(`Пределы оснастки: <b>${tl.detail}</b>`);
-    $('geo-summary').innerHTML = summaryLines.join('<br>');
+    FFS.renderGeometrySummary(S, g, balance, back, tl, channelInfo, machineWidth);
     const channelLine = $('channel-line');
     if (channelLine) {
       channelLine.hidden = !channelInfo;
