@@ -1,12 +1,19 @@
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="ru" data-theme="light">
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<meta name="description" content="Калькулятор FFS-мешка: развёртка полотна, сворачивание рукава и оснастка станка Polytex." />
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%232563eb'/%3E%3Ctext x='32' y='41' text-anchor='middle' font-family='Arial,sans-serif' font-weight='800' font-size='24' fill='white'%3EFFS%3C/text%3E%3C/svg%3E" />
-<title>Калькулятор FFS-мешка</title>
-<link rel="stylesheet" href="styles.css?v=16" />
+<meta name="description" content="Калькулятор FFS-мешка SHEPAX: развёртка полотна, сворачивание рукава и оснастка станка Polytex." />
+<link rel="icon" type="image/svg+xml" href="favicon.svg" />
+<title>SHEPAX · Калькулятор FFS-мешка</title>
+<script>
+  try {
+    if (window.localStorage.getItem('shepax_ffs_theme') === 'dark') {
+      document.documentElement.setAttribute('data-theme', 'dark');
+    }
+  } catch (_) {}
+</script>
+<link rel="stylesheet" href="styles.css?v=17" />
 </head>
 <body>
 
@@ -14,9 +21,20 @@
   <div class="hdr-main">
     <div class="hdr-context">
       <div class="brand">
-        <div class="brand-badge">FFS</div>
-        <div>
-          <div class="brand-title">Калькулятор FFS-мешка</div>
+        <div class="brand-badge" aria-hidden="true">
+          <svg width="34" height="34" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect x="1" y="1" width="34" height="34" rx="9" fill="var(--sx-mark-bg)" stroke="var(--sx-mark-border)" stroke-width="1.3" />
+            <path d="M8.5 8.5H27.5V12.5H13.6L17.2 14.6H11.2L8.5 13.0V8.5Z" fill="var(--sx-text-primary)" />
+            <path d="M11.6 16.3H21.2L24.4 19.7H14.8L11.6 16.3Z" fill="var(--sx-accent)" />
+            <path d="M27.5 27.5H8.5V23.5H22.4L18.8 21.4H24.8L27.5 23.0V27.5Z" fill="var(--sx-text-secondary)" />
+          </svg>
+        </div>
+        <div class="brand-copy">
+          <div class="brand-title-row">
+            <span class="brand-wordmark">SHEPAX</span>
+            <span class="brand-sep" aria-hidden="true">·</span>
+            <span class="brand-title">Калькулятор FFS-мешка</span>
+          </div>
           <div class="brand-sub">Развёртка, рукав и оснастка Polytex</div>
         </div>
       </div>
@@ -37,6 +55,16 @@
         <button class="btn" id="vm-2d" aria-pressed="false" onclick="FFS.setViewMode('2d')">2D</button>
         <button class="btn" id="vm-3d" aria-pressed="false" onclick="FFS.setViewMode('3d')">3D</button>
       </div>
+      <button class="btn btn-theme-toggle" id="btn-theme-toggle" type="button" aria-pressed="false" aria-label="Переключить на тёмную тему" data-help-title="Тема интерфейса" data-help="Переключает светлую и тёмную тему интерфейса. Чертёж 2D, 3D и печать сохраняют технологическую палитру.">
+        <svg class="theme-ico theme-ico-sun" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="4"></circle>
+          <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+        </svg>
+        <svg class="theme-ico theme-ico-moon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
+        </svg>
+        <span class="theme-toggle-text">Светлая</span>
+      </button>
     </div>
   </div>
   <div class="hdr-secondary">
@@ -541,5 +569,6 @@
 <script src="js/geometry-summary.js"></script>
 <script src="js/help.js"></script>
 <script src="js/app.js"></script>
+<script src="js/theme-ui.js"></script>
 </body>
 </html>
