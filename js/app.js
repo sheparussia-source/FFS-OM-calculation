@@ -782,7 +782,16 @@
         try {
           const active = FFS.getPresetById(FFS.ui.activePresetId);
           const previousData = active && active.data;
-          const { added, updated, stored } = await FFS.importPresetsFromJSON(String(reader.result || ''));
+          const { added, updated, stored, cancelled } = await FFS.importPresetsFromJSON(
+            String(reader.result || ''),
+            names => root.confirm(
+              `Перезаписать сохранённые заказы?\n\n${names.join('\n')}\n\nПри отмене файл не будет импортирован.`
+            )
+          );
+          if (cancelled) {
+            FFS.showToast('Загрузка заказов отменена');
+            return;
+          }
           FFS.renderPresetSelect();
           if (active && active.id === FFS.ui.activePresetId && active.data !== previousData && !FFS.hasOrderChanges()) {
             FFS.applySavedPreset(active.id);

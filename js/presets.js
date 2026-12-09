@@ -314,7 +314,7 @@
     }, null, 2);
   };
 
-  FFS.importPresetsFromJSON = async function (jsonText) {
+  FFS.importPresetsFromJSON = async function (jsonText, confirmOverwrite) {
     await FFS.presetsReady;
     const parsed = JSON.parse(jsonText);
     let incoming = [];
@@ -323,12 +323,22 @@
     else if (parsed && typeof parsed.name === 'string' && parsed.data) incoming = [parsed];
     else throw new Error('Неверный формат JSON');
 
+    const orders = incoming
+      .filter(item => item && typeof item.name === 'string' && item.name.trim())
+      .map(item => ({ item, cleanName: item.name.trim().slice(0, 80) }));
+    const conflicts = new Set();
+    for (const { cleanName } of orders) {
+      const existing = FFS.findPresetByName(cleanName);
+      if (existing) conflicts.add(existing.name);
+    }
+    if (conflicts.size && confirmOverwrite?.([...conflicts]) !== true) {
+      return { added: 0, updated: 0, cancelled: true };
+    }
+
     const changed = new Set();
     let added = 0;
     let updated = 0;
-    incoming.forEach(item => {
-      if (!item || typeof item.name !== 'string' || !item.name.trim()) return;
-      const cleanName = item.name.trim().slice(0, 80);
+    orders.forEach(({ item, cleanName }) => {
       const data = FFS.sanitizeState(item.data || item);
       const existing = FFS.findPresetByName(cleanName);
       if (existing) {

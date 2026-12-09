@@ -10,6 +10,82 @@ function order(values = {}) {
   return F.sanitizeState({ ...F.cloneDefaultState(), ...values });
 }
 
+function importFixture(t) {
+  const artwork = { name: 'original.png', src: 'data:image/png;base64,AAAA' };
+  const original = {
+    id: 'existing',
+    name: 'Original',
+    updatedAt: '2026-01-01T00:00:00.000Z',
+    data: order({ B: 880 }),
+    artwork
+  };
+  const replacement = {
+    name: ' original ',
+    data: { B: 940 },
+    updatedAt: '2026-02-01T00:00:00.000Z',
+    artwork: { name: 'replacement.png', src: 'data:image/png;base64,BBBB' }
+  };
+  const newOrder = { name: 'New', data: { B: 1020 } };
+  const writes = [];
+  const savedPresets = F.savedPresets;
+  const localStorage = window.localStorage;
+  F.savedPresets = [original];
+  window.localStorage = {
+    setItem: (key, value) => writes.push({ key, value })
+  };
+  t.after(() => {
+    F.savedPresets = savedPresets;
+    window.localStorage = localStorage;
+  });
+  return { original, replacement, newOrder, writes };
+}
+
+test('cancelling a conflicting import keeps the full batch and storage untouched', async t => {
+  const { original, replacement, newOrder, writes } = importFixture(t);
+  const before = structuredClone(original);
+  const json = JSON.stringify({ presets: [newOrder, replacement, replacement] });
+  const confirm = t.mock.fn(names => {
+    assert.deepEqual(names, ['Original']);
+    assert.deepEqual(F.savedPresets, [before]);
+    assert.equal(writes.length, 0);
+    return false;
+  });
+  assert.deepEqual(await F.importPresetsFromJSON(json, confirm), {
+    added: 0, updated: 0, cancelled: true
+  });
+  assert.equal(confirm.mock.callCount(), 1);
+  assert.deepEqual(F.savedPresets, [before]);
+  assert.equal(F.savedPresets[0], original);
+  assert.equal(writes.length, 0);
+  assert.equal((await F.importPresetsFromJSON(json)).cancelled, true);
+  assert.deepEqual(F.savedPresets, [before]);
+  assert.equal(writes.length, 0);
+});
+
+test('confirming a conflicting import updates the same order ID and saves the batch', async t => {
+  const { original, replacement, newOrder, writes } = importFixture(t);
+  const confirm = t.mock.fn(() => true);
+  const result = await F.importPresetsFromJSON(JSON.stringify([replacement, newOrder]), confirm);
+  assert.deepEqual(result, { added: 1, updated: 1, stored: true });
+  assert.equal(confirm.mock.callCount(), 1);
+  assert.equal(F.savedPresets[0], original);
+  assert.equal(original.id, 'existing');
+  assert.equal(original.data.B, 940);
+  assert.deepEqual(original.artwork, replacement.artwork);
+  assert.equal(original.updatedAt, replacement.updatedAt);
+  assert.equal(writes.length, 1);
+  assert.deepEqual(JSON.parse(writes[0].value), F.savedPresets);
+});
+
+test('importing a new order does not request overwrite confirmation', async t => {
+  const { newOrder, writes } = importFixture(t);
+  const confirm = t.mock.fn(() => false);
+  const result = await F.importPresetsFromJSON(JSON.stringify(newOrder), confirm);
+  assert.deepEqual(result, { added: 1, updated: 0, stored: true });
+  assert.equal(confirm.mock.callCount(), 0);
+  assert.equal(writes.length, 1);
+});
+
 test('validate complete locale numbers', () => {
   for (const raw of ['1 234,5', '1,234.5', '1.234,5']) assert.equal(F.parseLocaleNumber(raw), 1234.5);
   for (const raw of ['850/900', '750,5,9', '45x', '1 2']) assert.ok(Number.isNaN(F.parseLocaleNumber(raw)));
