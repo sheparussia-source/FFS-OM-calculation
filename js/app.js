@@ -782,12 +782,25 @@
         try {
           const active = FFS.getPresetById(FFS.ui.activePresetId);
           const previousData = active && active.data;
-          const { added, updated, stored, cancelled } = await FFS.importPresetsFromJSON(
+          const { added, updated, stored, cancelled, duplicateNames } = await FFS.importPresetsFromJSON(
             String(reader.result || ''),
             names => root.confirm(
               `Перезаписать сохранённые заказы?\n\n${names.join('\n')}\n\nПри отмене файл не будет импортирован.`
             )
           );
+          if (duplicateNames) {
+            const list = $('import-duplicate-names');
+            const entries = document.createDocumentFragment();
+            for (const name of duplicateNames) {
+              const entry = document.createElement('li');
+              entry.textContent = name;
+              entries.append(entry);
+            }
+            list.replaceChildren(entries);
+            const dialog = $('import-duplicates');
+            if (!dialog.open) dialog.showModal();
+            return;
+          }
           if (cancelled) {
             FFS.showToast('Загрузка заказов отменена');
             return;

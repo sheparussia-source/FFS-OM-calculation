@@ -43,7 +43,7 @@ function importFixture(t) {
 test('cancelling a conflicting import keeps the full batch and storage untouched', async t => {
   const { original, replacement, newOrder, writes } = importFixture(t);
   const before = structuredClone(original);
-  const json = JSON.stringify({ presets: [newOrder, replacement, replacement] });
+  const json = JSON.stringify({ presets: [newOrder, replacement] });
   const confirm = t.mock.fn(names => {
     assert.deepEqual(names, ['Original']);
     assert.deepEqual(F.savedPresets, [before]);
@@ -83,6 +83,51 @@ test('importing a new order does not request overwrite confirmation', async t =>
   const result = await F.importPresetsFromJSON(JSON.stringify(newOrder), confirm);
   assert.deepEqual(result, { added: 1, updated: 0, stored: true });
   assert.equal(confirm.mock.callCount(), 0);
+  assert.equal(writes.length, 1);
+});
+
+test('duplicate names reject the entire batch before confirming or writing saved orders', async t => {
+  const { original, replacement, newOrder, writes } = importFixture(t);
+  const before = structuredClone(original);
+  const confirm = t.mock.fn(() => true);
+  const json = JSON.stringify({ presets: [
+    newOrder, replacement, { name: 'ORIGINAL', data: { B: 950 } },
+    { name: ' new ', data: { B: 1030 } }, { name: 'NEW', data: { B: 1040 } }
+  ] });
+  assert.deepEqual(await F.importPresetsFromJSON(json, confirm), {
+    added: 0, updated: 0, cancelled: true, duplicateNames: ['original', 'New']
+  });
+  assert.equal(confirm.mock.callCount(), 0);
+  assert.deepEqual(F.savedPresets, [before]);
+  assert.equal(F.savedPresets[0], original);
+  assert.equal(writes.length, 0);
+});
+
+test('names that collide after truncation or trimming the truncation boundary are rejected', async t => {
+  const { writes } = importFixture(t);
+  const full = 'X'.repeat(80);
+  const shorter = 'Y'.repeat(79);
+  const json = JSON.stringify([
+    { name: full + '1' }, { name: ' ' + full.toLowerCase() + '2 ' },
+    { name: shorter + ' suffix' }, { name: shorter.toLowerCase() }
+  ]);
+  const result = await F.importPresetsFromJSON(json);
+  assert.deepEqual(result.duplicateNames, [full, shorter]);
+  assert.equal(result.cancelled, true);
+  assert.equal(F.savedPresets.length, 1);
+  assert.equal(writes.length, 0);
+});
+
+test('distinct names near the 80-character limit import as separate orders', async t => {
+  const { writes } = importFixture(t);
+  const prefix = 'X'.repeat(79);
+  const result = await F.importPresetsFromJSON(JSON.stringify([
+    { name: prefix + '1 extra', data: { B: 940 } },
+    { name: prefix + '2 extra', data: { B: 950 } }
+  ]));
+  assert.deepEqual(result, { added: 2, updated: 0, stored: true });
+  assert.equal(F.findPresetByName(prefix + '1').data.B, 940);
+  assert.equal(F.findPresetByName(prefix + '2').data.B, 950);
   assert.equal(writes.length, 1);
 });
 

@@ -259,7 +259,7 @@
   FFS.findPresetByName = function (name) {
     const norm = String(name || '').trim().toLowerCase();
     if (!norm) return null;
-    return FFS.savedPresets.find(p => p.name.toLowerCase() === norm) || null;
+    return FFS.savedPresets.find(p => p.name.trim().toLowerCase() === norm) || null;
   };
 
   FFS.saveCurrentAsPreset = async function (name) {
@@ -325,7 +325,18 @@
 
     const orders = incoming
       .filter(item => item && typeof item.name === 'string' && item.name.trim())
-      .map(item => ({ item, cleanName: item.name.trim().slice(0, 80) }));
+      .map(item => ({ item, cleanName: item.name.trim().slice(0, 80).trimEnd() }));
+    const namesByKey = new Map();
+    const duplicateNames = new Set();
+    for (const { cleanName } of orders) {
+      const key = cleanName.toLowerCase();
+      if (namesByKey.has(key)) duplicateNames.add(namesByKey.get(key));
+      else namesByKey.set(key, cleanName);
+    }
+    if (duplicateNames.size) {
+      return { added: 0, updated: 0, cancelled: true, duplicateNames: [...duplicateNames] };
+    }
+
     const conflicts = new Set();
     for (const { cleanName } of orders) {
       const existing = FFS.findPresetByName(cleanName);

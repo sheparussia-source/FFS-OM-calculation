@@ -554,12 +554,21 @@
 <dialog id="quick-start-help" class="quick-start-help" aria-labelledby="quick-start-title"><div class="quick-start-head"><h2 id="quick-start-title">Первый расчёт FFS-упаковки</h2><form method="dialog"><button class="btn" aria-label="Закрыть инструкцию">Закрыть</button></form></div><p>Калькулятор проверяет развёртку полотна, положение операций и формирование рукава. Все размеры и координаты задаются в миллиметрах, если не указано иное.</p><ol><li><strong>Размеры.</strong> Возьмите A и B из заказа или ОМ, задайте B1, B2, B3, T1, T2. При известной ширине B оставьте авторасчёт B4.</li><li><strong>Швы и обработка.</strong> Выберите тип рукава. Включите только предусмотренные заказом операции; укажите оснастку и координаты. Серые поля отключённых операций не учитываются.</li><li><strong>Макет.</strong> Загрузите изображение одного шага, при необходимости обрежьте поля и совместите с T1 и лицом.</li><li><strong>Проверка.</strong> Устраните ошибки, изучите предупреждения. Сверьте доступную оснастку и условия производства.</li><li><strong>Сохранение.</strong> Заказ хранится в текущем браузере. Экспорт JSON позволяет перенести его или сделать резервную копию. «Печать / PDF» формирует лист расчёта.</li></ol><p><strong>Координаты:</strong> X от наружного края T1, Y от верхнего края. Зеркальный вид не меняет отсчёт.</p><p><strong>3D:</strong> 0% — полотно, 50% — рукав, 100% — сложенные фальцы. «Плоский рукав» уменьшает условные зазоры, «Только ОМ» скрывает технологическую графику, «Слои насквозь» делает модель полупрозрачной. Это визуализация, не измерение толщины материала.</p><p>Для знакомства нажмите «Учебный пример» в верхней панели.</p></dialog>
 <article id="print-sheet" aria-label="Лист расчёта"></article>
 
+<dialog id="import-duplicates" class="quick-start-help" aria-labelledby="import-duplicates-title">
+  <div class="quick-start-head">
+    <h2 id="import-duplicates-title">Импорт отменён</h2>
+    <form method="dialog"><button class="btn" autofocus>Закрыть</button></form>
+  </div>
+  <p>В файле повторяются названия заказов. Исправьте их и загрузите файл снова.</p>
+  <ol id="import-duplicate-names" style="overflow-wrap: anywhere"></ol>
+</dialog>
+
 <!-- TOAST NOTIFICATION -->
 <div id="tooling-hint" class="tool-hint unified-help" role="tooltip" hidden></div>
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
 <!-- Classic script tags: works BOTH locally (file://) and on GitHub Pages -->
-<script src="js/presets.js?v=2"></script>
+<script src="js/presets.js?v=3"></script>
 <script src="js/geometry.js"></script>
 <script src="js/artwork.js"></script>
 <script src="js/canvas2d.js"></script>
@@ -568,7 +577,7 @@
 <script src="js/orders.js"></script>
 <script src="js/geometry-summary.js"></script>
 <script src="js/help.js"></script>
-<script src="js/app.js?v=2"></script>
+<script src="js/app.js?v=3"></script>
 <script src="js/theme-ui.js"></script>
 </body>
 </html>

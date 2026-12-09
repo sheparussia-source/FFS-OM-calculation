@@ -138,6 +138,7 @@ function runGeoms(seed, n, label) {
 }
 
 const SEED = 20261207;
+const { inspectProfile, inputFlags } = require('./profile-diagnostics.cjs');
 const checksum200000 = runGeoms(SEED, 200000, 'a');
 const checksumRepeat = runGeoms(SEED, 2000, 'a2');
 const checksumPrefix = runGeoms(SEED, 2000, 'a3');
@@ -162,9 +163,13 @@ for (let i = 0; i < 20000; i++) {
   if (st.autoB && st.autoB4) fail('hostileBothAuto', i, false, true);
 }
 
-const profileRnd = mulberry(20261209);
+const profileSeed = 20261209;
+const profileRnd = mulberry(profileSeed);
 const kinds = { gussetNotInFace: 0, valveWiderThanFace: 0, backGap: 0, webShorter: 0, wideLip: 0, other: 0, hits: 0, checked: 0 };
 const otherExamples = [];
+const checkpoints = [0.25, 0.5, 0.75, 1];
+const detailedFolds = Array.from({ length: 2001 }, (_, step) => step / 2000);
+const diagnosticCases = [];
 for (let i = 0; i < 20000; i++) {
   const st = randomState(profileRnd);
   const g = F.getGeom(st);
@@ -178,10 +183,16 @@ for (let i = 0; i < 20000; i++) {
   if (i % 1 === 0) {
     kinds.checked++;
     let hit = false;
-    for (const fold of [0.25, 0.5, 0.75, 1]) {
+    for (const fold of checkpoints) {
       if (F.profileIntersection(st, g, fold)) { hit = true; break; }
     }
-    if (!hit) continue;
+    if (!hit) {
+      const crossings = inspectProfile(F, st, g, checkpoints);
+      if (crossings.length) diagnosticCases.push({
+        index: i, legacyTags: [], input: st, flags: inputFlags(F, st, g), crossings
+      });
+      continue;
+    }
     kinds.hits++;
     const tags = [];
     if (st.B2 >= st.B1) tags.push('gussetNotInFace');
@@ -191,6 +202,10 @@ for (let i = 0; i < 20000; i++) {
     if (st.T1 > 20) tags.push('wideLip');
     if (!tags.length) tags.push('other');
     for (const tag of tags) kinds[tag]++;
+    diagnosticCases.push({
+      index: i, legacyTags: tags, input: st, flags: inputFlags(F, st, g),
+      crossings: inspectProfile(F, st, g, tags.includes('other') ? detailedFolds : checkpoints)
+    });
     if (tags.includes('other') && otherExamples.length < 6) {
       otherExamples.push({ B: st.B, B1: st.B1, B2: st.B2, B3: st.B3, B4: st.B4, T1: st.T1, T2: st.T2, overlap: g.backOverlap, sumB: g.sumB });
     }
@@ -300,6 +315,14 @@ for (const B of [880, 940, 1020, 1030, 1500]) {
   if (F.profileCrossingWarning(st, g)) fail('productionWarning', B, null, 'warn');
 }
 
+const profileControl = diagnosticCases.find(row => row.index === 12718);
+if (!profileControl?.crossings.some(hit => hit.kind === 'geometry'
+    && hit.segments.some(segment => segment.section === 'T2')
+    && hit.segments.some(segment => segment.section === 'B1'))
+    || !F.profileCrossingWarning(profileControl.input)) {
+  fail('profileControl12718', 12718, 'B1/T2 crossing with current warning', profileControl?.crossings);
+}
+
 const summary = {
   seed: SEED,
   checksum200000,
@@ -317,15 +340,23 @@ const summary = {
   failed: failures.length,
   failures
 };
-fs.writeFileSync(path.join(__dirname, 'stress-summary.json'), JSON.stringify(summary, null, 2));
+const outDir = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'ffs-stress-'));
+fs.writeFileSync(path.join(outDir, 'stress-summary.json'), JSON.stringify(summary, null, 2));
 const csv = ['check,input,expected,actual'];
 for (const row of failures) {
   csv.push([row.check, JSON.stringify(row.input), JSON.stringify(row.expected), JSON.stringify(row.actual)]
     .map(cell => `"${String(cell).replace(/"/g, '""')}"`).join(','));
 }
-fs.writeFileSync(path.join(__dirname, 'FAILED_CASES_AFTER.csv'), csv.join('\n') + '\n');
+fs.writeFileSync(path.join(outDir, 'FAILED_CASES_AFTER.csv'), csv.join('\n') + '\n');
+const diagnosticKinds = Object.fromEntries(['geometry', 'webTail', 'pictureWithinPackage'].map(kind => [
+  kind, diagnosticCases.filter(row => row.crossings.some(hit => hit.kind === kind)).length
+]));
+fs.writeFileSync(path.join(outDir, 'profile-diagnostics-v1.json'), JSON.stringify({
+  version: 1, seed: profileSeed, checked: kinds.checked, checkpoints,
+  legacyOtherStep: 1 / 2000, caseCounts: diagnosticKinds, cases: diagnosticCases
+}, null, 2));
 console.log(JSON.stringify({
   seed: SEED, checksum200000, prefixMatch: summary.checksumPrefixMatch,
-  failed: failures.length, audit114: summary.audit114, kinds, counts, polytex
+  failed: failures.length, audit114: summary.audit114, kinds, counts, polytex, diagnosticKinds, outDir
 }, null, 2));
 if (failures.length) process.exitCode = 1;
