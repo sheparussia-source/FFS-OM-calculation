@@ -870,6 +870,6 @@
     FFS.init3D();
     FFS.resize3D();
     FFS.updateAll(true);
-  });
+  }, () => FFS.updateAll(true));
   setTimeout(() => { FFS.resize2D(); FFS.resize3D(); }, 50);
 })(window);

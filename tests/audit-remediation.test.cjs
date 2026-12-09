@@ -186,7 +186,7 @@ test('12. оснастка Polytex сравнивает глубину одно�
   assert.equal(plus.cls, 'pill-warn');
 });
 
-test('13. локальный Three.js r128 лежит в lib и стоит первым в загрузчике', () => {
+test('13. локальный Three.js r128 лежит в lib и загружается без CDN', () => {
   const root = path.join(__dirname, '..');
   const build = fs.readFileSync(path.join(root, 'lib/three.min.js'), 'utf8');
   const license = fs.readFileSync(path.join(root, 'lib/LICENSE'), 'utf8');
@@ -194,9 +194,8 @@ test('13. локальный Three.js r128 лежит в lib и стоит пе�
   assert.match(license, /MIT License/);
   assert.match(license, /three\.js authors/);
   const loader = fs.readFileSync(path.join(root, 'js/three-loader.js'), 'utf8');
-  const localAt = loader.indexOf('./lib/three.min.js');
-  const cdnAt = loader.indexOf('cdnjs.cloudflare.com');
-  assert.ok(localAt > 0 && localAt < cdnAt);
+  assert.ok(loader.includes('./lib/three.min.js'));
+  assert.doesNotMatch(loader, /https?:\/\//i);
 });
 
 test('14. JSON заказа после сохранения хранит ручной сдвиг', () => {

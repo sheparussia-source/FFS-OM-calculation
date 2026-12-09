@@ -1,11 +1,5 @@
-Локальный офлайн-режим Three.js
-================================
+Three.js r128 (0.128.0)
 
-По умолчанию загрузчик js/three-loader.js ищет Three.js в таком порядке:
-  1. ./lib/three.min.js   (локальная копия — 100% автономно без интернета)
-  2. https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js
-  3. https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js
-
-В репозитории уже лежит lib/three.min.js, сборка r128, лицензия MIT в lib/LICENSE.
-Загрузчик берёт этот файл первым. CDN остаётся запасным и версию не поднимает.
-Это не новый предел станка и не замена расчёта.
+FFS loads only ./lib/three.min.js. When the file is absent or fails to load,
+calculations and the 2D drawing remain available, and the 3D panel shows a status.
+The vendored dependency is under the MIT license (see LICENSE).
