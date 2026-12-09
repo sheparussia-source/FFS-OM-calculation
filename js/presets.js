@@ -400,6 +400,14 @@
     return { data, size, mime: prefix[1].toLowerCase() };
   }
 
+  function decodeBase64(data) {
+    if (typeof Uint8Array.fromBase64 === 'function') return Uint8Array.fromBase64(data);
+    const binary = atob(data);
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < bytes.length; i++) bytes[i] = binary.charCodeAt(i);
+    return bytes;
+  }
+
   let importRunning = false;
   const orderKey = name => name.trim().slice(0, 80).trimEnd().toLowerCase();
   const nextTask = () => new Promise(resolve => setTimeout(resolve, 0));
@@ -523,8 +531,7 @@
           if (signal?.aborted) return cancelled;
           if (metadata) {
             if (!/^[A-Za-z0-9+/]+={0,2}$/.test(metadata.data)) throw new Error('Некорректный ОМ.');
-            const bytes = typeof Uint8Array.fromBase64 === 'function' ? Uint8Array.fromBase64(metadata.data)
-              : Uint8Array.from(atob(metadata.data), character => character.charCodeAt(0));
+            const bytes = decodeBase64(metadata.data);
             await FFS.checkArtworkBytes(bytes, metadata.mime);
           }
           let id = before?.id;
