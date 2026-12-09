@@ -13,7 +13,7 @@
       ['Разница B − сумма',signed(balance.raw)],
       ['Способ расчёта',s.autoB ? 'Автоматически B' : s.autoB4 ? 'Автоматически B4' : 'Ручной ввод']
     ], balance.status === 'err' ? balance.printText + '. Проверьте размеры участков.' : 'Это проверка арифметики, а не допуск на производство. Допуск сравнения: менее 0,5 мм.');
-    section('Ограничение линии ФФМ',widthError?'err':'ok',widthError?'Предел превышен':'Предел соблюдён',[
+    section('Ограничение линии FFS',widthError?'err':'ok',widthError?'Предел превышен':'Предел соблюдён',[
       ['Максимальная ширина',mm(FFS.MAX_MACHINE_WEB_WIDTH)],
       [widthError?'Превышение':'Запас до предела',mm(Math.abs(FFS.MAX_MACHINE_WEB_WIDTH-s.B))]
     ],widthError?widthError.text:'Проверяется только ширина исходного полотна.');

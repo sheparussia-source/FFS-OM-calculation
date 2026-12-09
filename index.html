@@ -132,7 +132,7 @@
             <input type="text" inputmode="decimal" id="in-A" min="150" max="2500" step="1" />
           </div>
           <div class="field">
-            <label for="in-B" data-help-title="B · Ширина полотна" data-help="Полная ширина исходной плёнки до сворачивания. Предел линии ФФМ — не более 1500 мм.">B · Ширина полотна <span class="u-unit">мм</span></label>
+            <label for="in-B" data-help-title="B · Ширина полотна" data-help="Полная ширина исходной плёнки до сворачивания. Предел линии FFS — не более 1500 мм.">B · Ширина полотна <span class="u-unit">мм</span></label>
             <input type="text" inputmode="decimal" id="in-B" min="200" max="3000" step="1" />
             <label class="auto-chk" data-help-title="Авторасчёт B" data-help="Суммирует участки полотна. Режим авто B4 при этом отключается.">
               <input type="checkbox" id="in-autoB" /> Авторасчёт B
@@ -155,7 +155,7 @@
             <input type="text" inputmode="decimal" id="in-B2tolP" min="0" max="30" step="1" />
           </div>
         </div>
-        <p class="seam-note">Все размеры в мм (точка или запятая). Лимит линии ФФМ: B ≤ 1500 мм. Наведите на подпись поля для пояснения.</p>
+        <p class="seam-note">Все размеры в мм (точка или запятая). Ограничение линии FFS: B ≤ 1500 мм. Наведите на подпись поля для пояснения.</p>
 <details class="operator-help"><summary>Схема полотна и пример расчёта</summary><div class="help-content"><div class="web-diagram" aria-label="Последовательность участков от T1 до T2"><span>T1</span><span class="zone-b3">B3</span><span class="zone-b2">B2</span><span class="zone-b1">B1</span><span class="zone-b2">B2</span><span class="zone-b4">B4</span><span>T2</span></div><p class="help-axis">Отсчёт X: наружный край T1 (0 мм) → T2 (B мм). Зеркальный вид не меняет координаты.</p><p><strong>Пример:</strong> 8 + 150 + 120 + 300 + 120 + 150 + 32 = 880 мм. Если B3 включает T1, не прибавляйте кромку второй раз.</p><p>B2 = 120 мм означает участок 120 мм на плоском полотне; линия сгиба делит его пополам. Допуски B2 учитываются при проверке оснастки и отступов обработки.</p><p>Ориентация A1/A2 относится к условной подписи лица. Загруженный ОМ поворачивается отдельно во вкладке «Макет».</p></div></details>
         <div class="field mt-7">
           <label for="in-scheme">Ориентация печати (лицо)</label>

@@ -215,7 +215,7 @@
 
   FFS.MAX_MACHINE_WEB_WIDTH = 1500;
   FFS.machineWidthError = function (B) {
-    return B > FFS.MAX_MACHINE_WEB_WIDTH ? { label: 'Максимальная ширина полотна ФФМ', status: 'err', field: 'B', text: `Ширина ${FFS.formatNum(B)} мм превышает предел 1500 мм на ${FFS.formatNum(B - 1500)} мм.` } : null;
+    return B > FFS.MAX_MACHINE_WEB_WIDTH ? { label: 'Максимальная ширина полотна FFS', status: 'err', field: 'B', text: `Ширина ${FFS.formatNum(B)} мм превышает предел 1500 мм на ${FFS.formatNum(B - 1500)} мм.` } : null;
   };
 
   FFS.assessWidthBalance = function (B, sumB) {

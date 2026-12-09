@@ -267,7 +267,7 @@
     const tooling = FFS.evalPolytexTooling(s);
     const facts = [
       ['Ширина B', balance],
-      ['Предел ширины ФФМ', FFS.machineWidthError(s.B)?.text || 'Не превышает 1500 мм'],
+      ['Предел ширины FFS', FFS.machineWidthError(s.B)?.text || 'Не превышает 1500 мм'],
       ['Тыл и фальцы', back],
       ['Оснастка Polytex', tooling.text]
     ];
