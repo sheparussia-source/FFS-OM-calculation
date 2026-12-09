@@ -87,6 +87,11 @@
         </details>
       </div>
       <input type="file" id="in-import-presets" accept=".json,application/json" class="hidden-file" />
+  <div id="import-progress" hidden>
+    <span id="import-progress-label" role="status"></span>
+    <progress id="import-progress-bar" aria-label="Импорт заказов"></progress>
+    <button id="btn-cancel-import" type="button" class="btn">Отменить импорт</button>
+  </div>
     </nav>
     <div class="hdr-status-group" aria-label="Результаты расчёта">
       <div class="hdr-group hdr-badges">

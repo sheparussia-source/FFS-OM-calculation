@@ -264,6 +264,7 @@
 
   FFS.saveCurrentAsPreset = async function (name) {
     await FFS.presetsReady;
+    if (importRunning) return null;
     const clean = String(name || '').trim().slice(0, 80);
     if (!clean) return null;
 
@@ -295,6 +296,7 @@
 
   FFS.deletePresetById = async function (id) {
     await FFS.presetsReady;
+    if (importRunning) return null;
     const idx = FFS.savedPresets.findIndex(p => p.id === id);
     if (idx === -1) return null;
     const removed = FFS.savedPresets.splice(idx, 1)[0];
@@ -314,65 +316,244 @@
     }, null, 2);
   };
 
-  FFS.importPresetsFromJSON = async function (jsonText, confirmOverwrite) {
-    await FFS.presetsReady;
-    const parsed = JSON.parse(jsonText);
-    let incoming = [];
-    if (Array.isArray(parsed)) incoming = parsed;
-    else if (parsed && Array.isArray(parsed.presets)) incoming = parsed.presets;
-    else if (parsed && typeof parsed.name === 'string' && parsed.data) incoming = [parsed];
-    else throw new Error('Неверный формат JSON');
+  const MiB = 1024 * 1024;
+  const importLimits = Object.freeze({ orders: 1000, batch: 100, json: 50 * MiB,
+    artwork: 20 * MiB, totalArtwork: 30 * MiB, pixels: 32_000_000 });
+  FFS.importLimits = importLimits;
 
-    const orders = incoming
-      .filter(item => item && typeof item.name === 'string' && item.name.trim())
-      .map(item => ({ item, cleanName: item.name.trim().slice(0, 80).trimEnd() }));
-    const namesByKey = new Map();
-    const duplicateNames = new Set();
-    for (const { cleanName } of orders) {
-      const key = cleanName.toLowerCase();
-      if (namesByKey.has(key)) duplicateNames.add(namesByKey.get(key));
-      else namesByKey.set(key, cleanName);
+  function checkPixels(width, height) {
+    if (!width || !height || width * height > importLimits.pixels) {
+      throw new Error('Разрешение ОМ превышает 32 Мп или некорректно.');
     }
-    if (duplicateNames.size) {
-      return { added: 0, updated: 0, cancelled: true, duplicateNames: [...duplicateNames] };
-    }
+  }
 
-    const conflicts = new Set();
-    for (const { cleanName } of orders) {
-      const existing = FFS.findPresetByName(cleanName);
-      if (existing) conflicts.add(existing.name);
+  function imageHeader(bytes) {
+    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    const tag = (offset, text) => [...text].every((letter, i) => bytes[offset + i] === letter.charCodeAt(0));
+    const u16 = at => view.getUint16(at);
+    const u24 = at => bytes[at] | (bytes[at + 1] << 8) | (bytes[at + 2] << 16);
+    if (bytes.length >= 24 && bytes[0] === 137 && tag(1, 'PNG\r\n\x1a\n') && tag(12, 'IHDR')) {
+      return ['image/png', view.getUint32(16), view.getUint32(20)];
     }
-    if (conflicts.size && confirmOverwrite?.([...conflicts]) !== true) {
-      return { added: 0, updated: 0, cancelled: true };
-    }
-
-    const changed = new Set();
-    let added = 0;
-    let updated = 0;
-    orders.forEach(({ item, cleanName }) => {
-      const data = FFS.sanitizeState(item.data || item);
-      const existing = FFS.findPresetByName(cleanName);
-      if (existing) {
-        existing.data = data;
-        existing.artwork = readArtwork(item.artwork);
-        changed.add(existing);
-        existing.updatedAt = item.updatedAt || new Date().toISOString();
-        updated++;
-      } else {
-        FFS.savedPresets.push({
-          id: 'p_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6),
-          name: cleanName,
-          artwork: readArtwork(item.artwork),
-          updatedAt: item.updatedAt || new Date().toISOString(),
-          data
-        });
-        changed.add(FFS.savedPresets[FFS.savedPresets.length - 1]);
-        added++;
+    if (bytes.length >= 12 && tag(0, 'RIFF') && tag(8, 'WEBP')) {
+      for (let at = 12; at + 8 <= bytes.length;) {
+        const size = view.getUint32(at + 4, true);
+        const data = at + 8;
+        if (data + size > bytes.length) break;
+        if (tag(at, 'VP8X') && size >= 10) return ['image/webp', 1 + u24(data + 4), 1 + u24(data + 7)];
+        if (tag(at, 'VP8L') && size >= 5 && bytes[data] === 47) {
+          const packed = view.getUint32(data + 1, true);
+          return ['image/webp', 1 + (packed & 16383), 1 + ((packed >>> 14) & 16383)];
+        }
+        if (tag(at, 'VP8 ') && size >= 10 && bytes[data + 3] === 157 && bytes[data + 4] === 1 && bytes[data + 5] === 42) {
+          return ['image/webp', view.getUint16(data + 6, true) & 16383, view.getUint16(data + 8, true) & 16383];
+        }
+        at = data + size + (size % 2);
       }
-    });
+    }
+    if (bytes[0] === 255 && bytes[1] === 216) {
+      for (let at = 2; at + 4 <= bytes.length && bytes[at++] === 255;) {
+        while (bytes[at] === 255) at++;
+        const marker = bytes[at++];
+        if (marker === 218 || marker === 217 || at + 2 > bytes.length) break;
+        const size = u16(at);
+        if (size < 2 || at + size > bytes.length) break;
+        if ([192,193,194,195,197,198,199,201,202,203,205,206,207].includes(marker) && size >= 8) {
+          return ['image/jpeg', u16(at + 5), u16(at + 3)];
+        }
+        at += size;
+      }
+    }
+    throw new Error('ОМ должен быть корректным PNG, JPEG или WebP.');
+  }
 
-    const stored = await persistChanges(changed);
-    return { added, updated, stored };
+  FFS.checkArtworkBytes = async function (bytes, mime) {
+    if (bytes.byteLength > importLimits.artwork) throw new Error('Один ОМ не должен превышать 20 MiB.');
+    const [format, width, height] = imageHeader(bytes);
+    if (mime && mime !== format) throw new Error('Тип ОМ не соответствует содержимому.');
+    checkPixels(width, height);
+    if (typeof root.createImageBitmap === 'function') {
+      const bitmap = await root.createImageBitmap(new Blob([bytes], {type: format}));
+      try { checkPixels(bitmap.width, bitmap.height); }
+      finally { bitmap.close(); }
+    } else if (typeof root.Image === 'function') {
+      const url = URL.createObjectURL(new Blob([bytes], {type: format}));
+      try {
+        const image = new root.Image();
+        image.src = url;
+        await image.decode();
+        checkPixels(image.naturalWidth, image.naturalHeight);
+      } finally { URL.revokeObjectURL(url); }
+    }
+    return format;
+  };
+
+  function artworkMetadata(artwork) {
+    if (artwork == null) return null;
+    if (typeof artwork.name !== 'string' || typeof artwork.src !== 'string') throw new Error('Некорректная запись ОМ.');
+    const prefix = /^data:(image\/(?:png|jpeg|webp));base64,/i.exec(artwork.src);
+    if (!prefix) throw new Error('Неподдерживаемый тип ОМ.');
+    const data = artwork.src.slice(prefix[0].length);
+    if (!data || data.length % 4) throw new Error('Некорректный ОМ.');
+    const size = data.length * 3 / 4 - (data.endsWith('==') ? 2 : data.endsWith('=') ? 1 : 0);
+    if (size > importLimits.artwork) throw new Error('Один ОМ не должен превышать 20 MiB.');
+    return { data, size, mime: prefix[1].toLowerCase() };
+  }
+
+  let importRunning = false;
+  const orderKey = name => name.trim().slice(0, 80).trimEnd().toLowerCase();
+  const nextTask = () => new Promise(resolve => setTimeout(resolve, 0));
+
+  function commitImport(changes, next, originalStorage, signal) {
+    if (!db) {
+      if (root.localStorage.getItem && root.localStorage.getItem(STORAGE_KEY) !== originalStorage) {
+        throw new Error('Хранилище заказов изменилось. Обновите страницу и повторите импорт.');
+      }
+      root.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+      return Promise.resolve();
+    }
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction('presets', 'readwrite');
+      const store = tx.objectStore('presets');
+      const expected = new Map(changes.map(change => [orderKey(change.row.name), change.before]));
+      const seen = new Set();
+      let failure;
+      const abort = () => { try { tx.abort(); } catch (_) {} };
+      const cleanup = () => signal?.removeEventListener('abort', abort);
+      tx.oncomplete = () => { cleanup(); resolve(); };
+      tx.onabort = () => { cleanup(); reject(failure || tx.error || new Error('Импорт отменён.')); };
+      signal?.addEventListener('abort', abort, {once:true});
+      const cursor = store.openCursor();
+      function check(action) {
+        try { action(); }
+        catch (error) { failure = error; abort(); }
+      }
+      cursor.onsuccess = () => check(() => {
+        const item = cursor.result;
+        if (item) {
+          const key = orderKey(item.value.name);
+          if (expected.has(key)) {
+            const before = expected.get(key);
+            if (!before || seen.has(key) || JSON.stringify(before) !== JSON.stringify(item.value)) {
+              throw new Error('Заказы изменились в другой вкладке. Обновите страницу и повторите импорт.');
+            }
+            seen.add(key);
+          }
+          item.continue();
+          return;
+        }
+        if (changes.some(({before,row}) => before && !seen.has(orderKey(row.name)))) {
+          throw new Error('Заказы изменились в другой вкладке. Обновите страницу и повторите импорт.');
+        }
+        let offset = 0;
+        function writeBatch() {
+          const end = Math.min(offset + importLimits.batch, changes.length);
+          for (; offset < end; offset++) {
+            const {before,row} = changes[offset];
+            const request = before ? store.put(row) : store.add(row);
+            if (offset + 1 === end && end < changes.length) request.onsuccess = () => check(writeBatch);
+          }
+        }
+        writeBatch();
+      });
+    });
+  }
+
+  FFS.importPresetsFromJSON = async function (jsonText, confirmOverwrite, {signal, onProgress} = {}) {
+    await FFS.presetsReady;
+    if (importRunning) throw new Error('Импорт уже выполняется.');
+    const cancelled = {added: 0, updated: 0, cancelled: true};
+    if (signal?.aborted) return cancelled;
+    importRunning = true;
+    try {
+      if (typeof jsonText !== 'string' || jsonText.length > importLimits.json
+          || new TextEncoder().encode(jsonText).byteLength > importLimits.json) {
+        throw new Error('JSON не должен превышать 50 MiB.');
+      }
+      const originalStorage = db ? undefined : root.localStorage?.getItem?.(STORAGE_KEY);
+      const parsed = JSON.parse(jsonText);
+      const incoming = Array.isArray(parsed) ? parsed
+        : Array.isArray(parsed?.presets) ? parsed.presets
+          : typeof parsed?.name === 'string' && parsed.data ? [parsed] : null;
+      if (!incoming) throw new Error('Неверный формат JSON.');
+      if (incoming.length > importLimits.orders) throw new Error('За один импорт допускается до 1000 заказов.');
+      const current = new Map(FFS.savedPresets.map(row => [orderKey(row.name), row]));
+      const knownIds = new Set(FFS.savedPresets.map(row => row.id));
+      const names = new Map();
+      const duplicates = new Set();
+      const conflicts = new Set();
+      const orders = [];
+      let totalArtwork = 0;
+      for (let offset = 0; offset < incoming.length; offset += importLimits.batch) {
+        for (const item of incoming.slice(offset, offset + importLimits.batch)) {
+          if (!item || typeof item.name !== 'string' || !item.name.trim() || Array.isArray(item)) {
+            throw new Error('Заказ без допустимого названия.');
+          }
+          const data = item.data ?? item;
+          if (!data || typeof data !== 'object' || Array.isArray(data)) throw new Error('Некорректные данные заказа.');
+          for (const key of Object.keys(FFS.DEFAULT_STATE)) {
+            if (!Object.hasOwn(data, key)) continue;
+            const value = data[key];
+            if (Array.isArray(FFS.DEFAULT_STATE[key]) ? !Array.isArray(value) || value.some(v => v !== null && !['number','string'].includes(typeof v))
+                : value !== null && !['number','boolean','string'].includes(typeof value)) {
+              throw new Error('Некорректное поле заказа: ' + key);
+            }
+          }
+          const cleanName = item.name.trim().slice(0, 80).trimEnd();
+          const key = orderKey(cleanName);
+          if (names.has(key)) duplicates.add(names.get(key));
+          else names.set(key, cleanName);
+          const before = current.get(key);
+          if (before) conflicts.add(before.name);
+          const metadata = artworkMetadata(item.artwork);
+          totalArtwork += metadata?.size || 0;
+          if (totalArtwork > importLimits.totalArtwork) throw new Error('Общий размер ОМ превышает 30 MiB.');
+          orders.push({ item, data, cleanName, before, metadata });
+        }
+        onProgress?.({stage:'checking', done:orders.length, total:incoming.length});
+        await nextTask();
+        if (signal?.aborted) return cancelled;
+      }
+      if (duplicates.size) return {...cancelled, duplicateNames:[...duplicates]};
+      if (conflicts.size && confirmOverwrite?.([...conflicts]) !== true) return cancelled;
+
+      const changes = [];
+      for (let offset = 0; offset < orders.length; offset += importLimits.batch) {
+        for (const {item, data, cleanName, before, metadata} of orders.slice(offset, offset + importLimits.batch)) {
+          if (signal?.aborted) return cancelled;
+          if (metadata) {
+            if (!/^[A-Za-z0-9+/]+={0,2}$/.test(metadata.data)) throw new Error('Некорректный ОМ.');
+            const bytes = typeof Uint8Array.fromBase64 === 'function' ? Uint8Array.fromBase64(metadata.data)
+              : Uint8Array.from(atob(metadata.data), character => character.charCodeAt(0));
+            await FFS.checkArtworkBytes(bytes, metadata.mime);
+          }
+          let id = before?.id;
+          if (!id) {
+            do { id = 'p_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 10); }
+            while (knownIds.has(id));
+            knownIds.add(id);
+          }
+          changes.push({before, row:{id, name:before?.name ?? cleanName, data:FFS.sanitizeState(data),
+            artwork:readArtwork(item.artwork), updatedAt:typeof item.updatedAt === 'string' && item.updatedAt || new Date().toISOString()}});
+        }
+        onProgress?.({stage:'preparing', done:changes.length, total:orders.length});
+        await nextTask();
+      }
+      if (signal?.aborted) return cancelled;
+      if (!changes.length) return {added:0, updated:0, stored:true};
+      const replacements = new Map(changes.filter(x=>x.before).map(x=>[x.before.id,x.row]));
+      const additions = changes.filter(x=>!x.before).map(x=>x.row);
+      const next = FFS.savedPresets.map(row=>replacements.get(row.id) || row).concat(additions);
+      onProgress?.({stage:'saving', done:0, total:changes.length});
+      if (signal?.aborted) return cancelled;
+      await commitImport(changes, next, originalStorage, signal);
+      for (const change of changes) if (change.before) Object.assign(change.before, change.row);
+      FFS.savedPresets.push(...additions);
+      return {added:additions.length, updated:replacements.size, stored:true};
+    } catch (error) {
+      if (signal?.aborted) return cancelled;
+      throw error;
+    } finally { importRunning = false; }
   };
 
   FFS.state = FFS.cloneDefaultState();

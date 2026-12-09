@@ -23,7 +23,7 @@ function importFixture(t) {
     name: ' original ',
     data: { B: 940 },
     updatedAt: '2026-02-01T00:00:00.000Z',
-    artwork: { name: 'replacement.png', src: 'data:image/png;base64,BBBB' }
+    artwork: { name: 'replacement.png', src: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aTnsAAAAASUVORK5CYII=' }
   };
   const newOrder = { name: 'New', data: { B: 1020 } };
   const writes = [];

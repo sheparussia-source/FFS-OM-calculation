@@ -774,20 +774,42 @@
       if (e.target === modal) FFS.closeSavePresetModal();
     });
 
-    $('in-import-presets').addEventListener('change', e => {
-      const file = e.target.files && e.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = async function () {
-        try {
-          const active = FFS.getPresetById(FFS.ui.activePresetId);
-          const previousData = active && active.data;
-          const { added, updated, stored, cancelled, duplicateNames } = await FFS.importPresetsFromJSON(
-            String(reader.result || ''),
-            names => root.confirm(
-              `Перезаписать сохранённые заказы?\n\n${names.join('\n')}\n\nПри отмене файл не будет импортирован.`
-            )
-          );
+    const importStatus = $('import-progress');
+    const importBar = $('import-progress-bar');
+    const importLabel = $('import-progress-label');
+    let activeImport;
+    $('btn-cancel-import').addEventListener('click', () => activeImport?.abort());
+    $('in-import-presets').addEventListener('change', async e => {
+      const file = e.target.files?.[0];
+      if (!file || activeImport) return;
+      if (file.size > FFS.importLimits.json) {
+        FFS.showToast('JSON не должен превышать 50 MiB.');
+        return;
+      }
+      activeImport = new AbortController();
+      const {signal} = activeImport;
+      importStatus.hidden = false;
+      importBar.removeAttribute('value');
+      importLabel.textContent = 'Чтение файла…';
+      try {
+        const text = await file.text();
+        if (signal.aborted) {
+          FFS.showToast('Импорт отменён');
+          return;
+        }
+        const active = FFS.getPresetById(FFS.ui.activePresetId);
+        const previousData = active && active.data;
+        const {added, updated, stored, cancelled, duplicateNames} = await FFS.importPresetsFromJSON(
+          text, names => root.confirm('Перезаписать сохранённые заказы?\\n\\n' + names.join('\\n') +
+            '\\n\\nПри отмене файл не будет импортирован.'),
+          {signal, onProgress({stage,done,total}) {
+            importBar.max = Math.max(total, 1);
+            if (stage === 'saving') importBar.removeAttribute('value');
+            else importBar.value = done;
+            const label = {checking:'Проверка', preparing:'Подготовка', saving:'Сохранение'}[stage];
+            importLabel.textContent = stage === 'saving' ? label + '…' : label + ': ' + done + ' / ' + total;
+          }}
+        );
           if (duplicateNames) {
             const list = $('import-duplicate-names');
             const entries = document.createDocumentFragment();
@@ -815,11 +837,13 @@
           } else {
             FFS.showToast(`Заказы из файла: добавлено ${added}, обновлено ${updated}`);
           }
-        } catch (err) {
-          FFS.showToast('Не удалось прочитать файл заказов');
-        }
-      };
-      reader.readAsText(file, 'utf-8');
+      } catch (err) {
+        FFS.showToast(err instanceof Error ? err.message : 'Не удалось импортировать файл заказов.');
+      } finally {
+        activeImport = null;
+        importStatus.hidden = true;
+        e.target.value = '';
+      }
     });
   }
 

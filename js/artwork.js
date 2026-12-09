@@ -124,24 +124,35 @@
     if (source) decodeArtwork(source, request, false);
   };
 
-  FFS.loadArtworkFile = function (file) {
+  FFS.loadArtworkFile = async function (file) {
     if (!file) return;
-    if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type)) {
-      FFS.showToast('Выберите PNG, JPG или WebP');
+    if (file.size > FFS.importLimits.artwork) {
+      FFS.showToast('Один ОМ не должен превышать 20 MiB.');
       return;
     }
     const request = ++artworkRequest;
-    const reader = new FileReader();
     const save = $('btn-save-preset');
     save.disabled = true;
-    reader.onload = () => {
+    try {
+      const bytes = new Uint8Array(await file.arrayBuffer());
       if (request !== artworkRequest) return;
-      decodeArtwork({ name: file.name, src: reader.result }, request, true);
-    };
-    reader.onerror = () => {
-      if (request === artworkRequest) { save.disabled = false; FFS.showToast('Не удалось прочитать файл ОМ'); }
-    };
-    reader.readAsDataURL(file);
+      const type = await FFS.checkArtworkBytes(bytes, file.type === 'application/octet-stream' ? '' : file.type);
+      if (request !== artworkRequest) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        if (request === artworkRequest) decodeArtwork({name:file.name, src:reader.result}, request, true);
+      };
+      reader.onerror = () => {
+        if (request !== artworkRequest) return;
+        save.disabled = false;
+        FFS.showToast('Не удалось прочитать файл ОМ.');
+      };
+      reader.readAsDataURL(new Blob([bytes], {type}));
+    } catch (error) {
+      if (request !== artworkRequest) return;
+      save.disabled = false;
+      FFS.showToast(error.message || 'Не удалось открыть ОМ.');
+    }
   };
 
   FFS.triggerUploadOM = function () {
