@@ -6,13 +6,7 @@
 <meta name="description" content="Калькулятор FFS-мешка SHEPAX: развёртка полотна, сворачивание рукава и оснастка станка Polytex." />
 <link rel="icon" type="image/svg+xml" href="favicon.svg" />
 <title>SHEPAX · Калькулятор FFS-мешка</title>
-<script>
-  try {
-    if (window.localStorage.getItem('shepax_ffs_theme') === 'dark') {
-      document.documentElement.setAttribute('data-theme', 'dark');
-    }
-  } catch (_) {}
-</script>
+<script src="js/theme-bootstrap.js"></script>
 <link rel="stylesheet" href="styles.css?v=18" />
 </head>
 <body>
@@ -50,16 +44,16 @@
       </div>
     </div>
     <div class="hdr-group order-actions" aria-label="Сохранение и печать">
-      <button class="btn btn-primary" id="btn-save-preset" onclick="FFS.openSavePresetModal()">Сохранить заказ</button>
-      <button class="btn" id="btn-save-copy" onclick="FFS.openSavePresetModal(true)" disabled data-help-title="Копия заказа" data-help="Создаёт отдельный заказ с новым названием. Исходный заказ не изменяется.">Сохранить как новый</button>
-      <button class="btn" id="btn-print" onclick="FFS.printOrder()">Печать / PDF</button>
+      <button class="btn btn-primary" id="btn-save-preset" data-sx-action="1">Сохранить заказ</button>
+      <button class="btn" id="btn-save-copy" data-sx-action="2" disabled data-help-title="Копия заказа" data-help="Создаёт отдельный заказ с новым названием. Исходный заказ не изменяется.">Сохранить как новый</button>
+      <button class="btn" id="btn-print" data-sx-action="3">Печать / PDF</button>
     </div>
     <div class="hdr-view" aria-label="Режим отображения">
       <span class="hdr-label">Вид</span>
       <div class="view-switch" role="group" aria-label="Режим 2D и 3D">
-        <button class="btn active" id="vm-split" aria-pressed="true" onclick="FFS.setViewMode('split')">2D + 3D</button>
-        <button class="btn" id="vm-2d" aria-pressed="false" onclick="FFS.setViewMode('2d')">2D</button>
-        <button class="btn" id="vm-3d" aria-pressed="false" onclick="FFS.setViewMode('3d')">3D</button>
+        <button class="btn active" id="vm-split" aria-pressed="true" data-sx-action="4">2D + 3D</button>
+        <button class="btn" id="vm-2d" aria-pressed="false" data-sx-action="5">2D</button>
+        <button class="btn" id="vm-3d" aria-pressed="false" data-sx-action="6">3D</button>
       </div>
       <button class="btn btn-theme-toggle" id="btn-theme-toggle" type="button" aria-pressed="false" aria-label="Переключить на тёмную тему" data-help-title="Тема интерфейса" data-help="Переключает светлую и тёмную тему интерфейса. Чертёж 2D, 3D и печать сохраняют технологическую палитру.">
         <svg class="theme-ico theme-ico-sun" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -82,13 +76,13 @@
       </div>
       <div class="hdr-tools" aria-label="Дополнительные инструменты">
         <button class="btn btn-soft" id="btn-example">Учебный пример</button>
-        <button class="btn" type="button" onclick="document.getElementById('quick-start-help').showModal()">Как пользоваться</button>
+        <button class="btn" type="button" data-sx-action="7">Как пользоваться</button>
         <details class="preset-menu">
           <summary class="btn">Файл заказов</summary>
           <div>
-            <button class="btn" onclick="FFS.exportPresetsJSON()">Скачать заказы файлом JSON</button>
-            <button class="btn" onclick="FFS.triggerImportPresets()">Загрузить заказы из файла JSON</button>
-            <button class="btn" id="btn-del-preset" onclick="FFS.deleteSelectedPreset()" disabled data-help-title="Удаление заказа" data-help="Сначала откройте сохранённый заказ.">Удалить выбранный заказ</button>
+            <button class="btn" data-sx-action="8">Скачать заказы файлом JSON</button>
+            <button class="btn" data-sx-action="9">Загрузить заказы из файла JSON</button>
+            <button class="btn" id="btn-del-preset" data-sx-action="10" disabled data-help-title="Удаление заказа" data-help="Сначала откройте сохранённый заказ.">Удалить выбранный заказ</button>
           </div>
         </details>
       </div>
@@ -115,10 +109,10 @@
   <!-- LEFT SIDEBAR -->
   <aside>
     <div class="tabs">
-      <button class="tab-btn active" id="tab-btn-geo" onclick="FFS.switchTab('geo', this)">Размеры</button>
-      <button class="tab-btn" id="tab-btn-proc" onclick="FFS.switchTab('proc', this)">Швы и обработка</button>
-      <button class="tab-btn" id="tab-btn-om" onclick="FFS.switchTab('om', this)">Макет</button>
-      <button class="tab-btn" id="tab-btn-check" onclick="FFS.switchTab('check', this)">Проверка</button>
+      <button class="tab-btn active" id="tab-btn-geo" data-sx-action="11">Размеры</button>
+      <button class="tab-btn" id="tab-btn-proc" data-sx-action="12">Швы и обработка</button>
+      <button class="tab-btn" id="tab-btn-om" data-sx-action="13">Макет</button>
+      <button class="tab-btn" id="tab-btn-check" data-sx-action="14">Проверка</button>
     </div>
 
     <!-- TAB 1: GEOMETRY -->
@@ -227,12 +221,12 @@
             <input type="text" inputmode="decimal" id="in-symMargin" min="0" max="200" step="1" value="15" />
           </div>
           <div class="field field-end">
-            <button class="btn btn-soft btn-h26" onclick="FFS.autoFixPerfSymmetry()" data-help-title="Симметрия перфорации" data-help="Подбирает парные позиции относительно оси лица. Проверяет пересечения и наличие выбранных роликов.">Перфорация симметрично</button>
+            <button class="btn btn-soft btn-h26" data-sx-action="15" data-help-title="Симметрия перфорации" data-help="Подбирает парные позиции относительно оси лица. Проверяет пересечения и наличие выбранных роликов.">Перфорация симметрично</button>
           </div>
         </div>
         <div class="grid-2">
-          <button class="btn btn-primary" onclick="FFS.autoFixSymmetry('gusset')" data-help-title="Тиснение от фальцев" data-help="Заполняет E1–E4 по отступу от фальцев. E5 не изменяется.">Тиснение у фальцев</button>
-          <button class="btn btn-soft" onclick="FFS.autoFixSymmetry('fromE1')" data-help-title="Тиснение от первой полосы" data-help="Подбирает E1–E4 относительно исходной E1. E1 может быть скорректирована; E5 не изменяется.">Тиснение от E1</button>
+          <button class="btn btn-primary" data-sx-action="16" data-help-title="Тиснение от фальцев" data-help="Заполняет E1–E4 по отступу от фальцев. E5 не изменяется.">Тиснение у фальцев</button>
+          <button class="btn btn-soft" data-sx-action="17" data-help-title="Тиснение от первой полосы" data-help="Подбирает E1–E4 относительно исходной E1. E1 может быть скорректирована; E5 не изменяется.">Тиснение от E1</button>
         </div>
       </div>
 
@@ -372,14 +366,14 @@
       <div class="card">
         <div class="card-hdr"><span>Загрузка оригинал-макета (ОМ)</span><span class="card-tag">PNG / JPG / WebP</span></div>
 <p class="seam-note">Загрузите изображение одного полного шага полотна B × A. Если в файле есть поля, размерные линии или несколько повторов, выделите только нужный участок.</p>
-        <div class="om-dropzone" id="om-dropzone" onclick="FFS.triggerUploadOM()">
+        <div class="om-dropzone" id="om-dropzone" data-sx-action="18">
           <div class="om-drop-title" id="om-file-label">Нажмите или перетащите картинку макета</div>
           <div class="om-drop-sub" id="om-file-meta">PNG, JPG, WebP. Картинка ляжет на чертёж и на рукав</div>
         </div>
         <input type="file" id="in-om-file" accept="image/png,image/jpeg,image/webp" class="hidden-file" />
         <div class="grid-2" style="margin-top:7px;">
-          <button class="btn btn-primary" id="btn-om-crop" onclick="FFS.openCropModal()" disabled>Выделить полотно</button>
-          <button class="btn" id="btn-om-clear" onclick="FFS.clearArtwork()" disabled>Убрать макет</button>
+          <button class="btn btn-primary" id="btn-om-crop" data-sx-action="19" disabled>Выделить полотно</button>
+          <button class="btn" id="btn-om-clear" data-sx-action="20" disabled>Убрать макет</button>
         </div>
       </div>
 
@@ -420,7 +414,7 @@
           <div class="field"><label for="in-omCropB">Обрезка низ (%)</label><input type="text" inputmode="decimal" id="in-omCropB" min="0" max="92" step="0.1" /></div>
         </div>
         <div class="geo-summary mb-6" id="om-ratio-info">Загрузите макет, чтобы сверить пропорцию файла (ширина / высота) с полотном B/A (ширина / длина). Обрезка в процентах - доля файла, не миллиметры полотна.</div>
-        <button class="btn btn-soft" style="width:100%;" onclick="FFS.resetArtworkCrop()">Сбросить обрезку, весь файл 0%</button>
+        <button class="btn btn-soft" style="width:100%;" data-sx-action="21">Сбросить обрезку, весь файл 0%</button>
       </div>
     </div>
     <div class="tab-body" id="tab-check">
@@ -442,13 +436,13 @@
           <span class="nowrap">2D чертёж</span>
         </div>
         <div class="pane-actions">
-          <button class="btn btn-soft btn-xs" id="btn-quick-om" onclick="FFS.triggerUploadOM()" data-help-title="Загрузка ОМ" data-help="Выберите PNG, JPG или WebP. Изображение появится на развёртке и рукаве.">Макет</button>
+          <button class="btn btn-soft btn-xs" id="btn-quick-om" data-sx-action="22" data-help-title="Загрузка ОМ" data-help="Выберите PNG, JPG или WebP. Изображение появится на развёртке и рукаве.">Макет</button>
           <label class="chk-row chk-sm" id="lbl-mirror2d" data-help-title="Зеркало чертежа" data-help="Меняет сторону отображения T1. Координаты остаются прежними.">
             <input type="checkbox" id="in-mirror2d" /> <span id="txt-mirror2d">Зеркало, кромка T1 слева</span>
           </label>
           <label class="chk-row chk-sm" data-help-title="Цвет участков" data-help="Показывает условные цвета клапанов, лица и фальцев."><input type="checkbox" id="in-zones" checked /> Цвет участков</label>
           <button class="btn btn-xs touch-mode-btn" id="btn-touch-2d" type="button" aria-pressed="false" data-help-title="Управление чертежом на касание" data-help="Когда выключено, вертикальный свайп по пустому полю прокручивает страницу. Включите для панорамирования чертежа одним пальцем.">Панорама</button>
-          <button class="btn btn-xs" onclick="FFS.reset2DView()">Сброс вида</button>
+          <button class="btn btn-xs" data-sx-action="23">Сброс вида</button>
         </div>
         <p class="pane-hint">Нажмите размер для редактирования. Колесо мыши — масштаб, перетаскивание — перемещение. Граница между 2D и 3D меняет ширину окон.</p>
       </div>
@@ -482,10 +476,10 @@
         <div id="warn-3d"></div>
         <div id="warn-profile" hidden>Обнаружено самопересечение расчётного профиля упаковки. Проверьте геометрические параметры</div>
         <div class="cam-bar">
-          <button class="cam-btn" onclick="FFS.setCameraPreset('iso')">Общий вид</button>
-          <button class="cam-btn" onclick="FFS.setCameraPreset('front')">Лицо</button>
-          <button class="cam-btn" onclick="FFS.setCameraPreset('back')" data-help-title="Вид с тыла" data-help="Показывает заднюю сторону и положение основного шва S1.">Тыл, шов S1</button>
-          <button class="cam-btn" onclick="FFS.setCameraPreset('top')">Торец сверху</button>
+          <button class="cam-btn" data-sx-action="24">Общий вид</button>
+          <button class="cam-btn" data-sx-action="25">Лицо</button>
+          <button class="cam-btn" data-sx-action="26" data-help-title="Вид с тыла" data-help="Показывает заднюю сторону и положение основного шва S1.">Тыл, шов S1</button>
+          <button class="cam-btn" data-sx-action="27">Торец сверху</button>
         </div>
         <div class="xz-box">
           <div class="xz-hdr"><span>Поперечное сечение</span><span id="xz-pct" class="accent-light">65%</span></div>
@@ -500,13 +494,13 @@
         </div>
         <p class="fold-note">Ползунок управляет 3D-моделью и сечением одновременно. Цвета: B3 — оранжевый, B2 — зелёный, B1 — синий, B4 — фиолетовый. Точки обозначают активные швы.</p>
         <div class="fold-ctrl">
-          <button class="btn btn-primary btn-play" id="btn-play" onclick="FFS.togglePlay()">▶</button>
+          <button class="btn btn-primary btn-play" id="btn-play" data-sx-action="28">▶</button>
           <input type="range" id="in-fold" min="0" max="100" step="0.5" value="65" />
         </div>
         <div class="fold-presets">
-          <button class="cam-btn" onclick="FFS.animateFoldTo(0)">0% Полотно</button>
-          <button class="cam-btn" onclick="FFS.animateFoldTo(50)">50% Рукав</button>
-          <button class="cam-btn" onclick="FFS.animateFoldTo(100)">100% Сложен</button>
+          <button class="cam-btn" data-sx-action="29">0% Полотно</button>
+          <button class="cam-btn" data-sx-action="30">50% Рукав</button>
+          <button class="cam-btn" data-sx-action="31">100% Сложен</button>
         </div>
       </div>
     </div>
@@ -519,7 +513,7 @@
   <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="preset-modal-title">
     <div class="modal-hdr">
       <span id="preset-modal-title">Сохранить заказ</span>
-      <button class="modal-close" onclick="FFS.closeSavePresetModal()" data-help-title="Закрыть окно" data-help="Закрывает окно без применения новых изменений.">✕</button>
+      <button class="modal-close" data-sx-action="32" data-help-title="Закрыть окно" data-help="Закрывает окно без применения новых изменений.">✕</button>
     </div>
     <div class="modal-body">
       <div class="field">
@@ -529,8 +523,8 @@
       <div class="modal-hint" id="preset-save-hint">Заказ и макет сохраняются в этом браузере. Их можно скачать файлом.</div>
     </div>
     <div class="modal-foot">
-      <button class="btn" onclick="FFS.closeSavePresetModal()">Отмена</button>
-      <button class="btn btn-primary" id="btn-confirm-save" onclick="FFS.confirmSavePreset()">Сохранить</button>
+      <button class="btn" data-sx-action="33">Отмена</button>
+      <button class="btn btn-primary" id="btn-confirm-save" data-sx-action="34">Сохранить</button>
     </div>
   </div>
 </div>
@@ -540,7 +534,7 @@
   <div class="modal-card modal-crop" role="dialog" aria-modal="true" aria-labelledby="crop-modal-title">
     <div class="modal-hdr">
       <span id="crop-modal-title">Выделение полотна на макете</span>
-      <button class="modal-close" onclick="FFS.closeCropModal()" data-help-title="Закрыть окно" data-help="Закрывает окно без применения новых изменений.">✕</button>
+      <button class="modal-close" data-sx-action="35" data-help-title="Закрыть окно" data-help="Закрывает окно без применения новых изменений.">✕</button>
     </div>
     <div class="crop-stage-wrap">
       <canvas id="crop-canvas"></canvas>
@@ -548,9 +542,9 @@
     <div class="crop-bar">
       <div class="crop-stats" id="crop-stats">Потяните рамку за края или углы, чтобы совместить её с полотном. Ширина B, длина A.</div>
       <div class="crop-btns">
-        <button class="btn" onclick="FFS.resetCropDraft()" data-help-title="Сброс обрезки" data-help="Выделяет всё исходное изображение. Обрезка со всех сторон — 0%.">Весь файл, обрезка 0%</button>
-        <button class="btn" onclick="FFS.closeCropModal()">Отмена</button>
-        <button class="btn btn-primary" onclick="FFS.applyCropModal()">Применить рамку</button>
+        <button class="btn" data-sx-action="36" data-help-title="Сброс обрезки" data-help="Выделяет всё исходное изображение. Обрезка со всех сторон — 0%.">Весь файл, обрезка 0%</button>
+        <button class="btn" data-sx-action="37">Отмена</button>
+        <button class="btn btn-primary" data-sx-action="38">Применить рамку</button>
       </div>
     </div>
   </div>
@@ -584,5 +578,6 @@
 <script src="js/help.js"></script>
 <script src="js/app.js?v=3"></script>
 <script src="js/theme-ui.js"></script>
+<script src="js/page-actions.js"></script>
 </body>
 </html>
