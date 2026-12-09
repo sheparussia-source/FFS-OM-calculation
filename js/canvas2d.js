@@ -117,6 +117,9 @@
 
     const film = rectX(0, filmB);
     const ordered = rectX(0, S.B);
+    const balance = FFS.assessWidthBalance(S.B, g.sumB);
+    const excessMm = (balance.status === 'err' && balance.raw > 0) ? balance.raw : 0;
+    const shortageMm = (balance.status === 'err' && balance.raw < 0) ? -balance.raw : 0;
     const deferredBadges = [];
 
     // Clip film interior. The ordered width B is only the artwork scale.
@@ -164,11 +167,11 @@
       }
     });
 
-    if (S.B > g.sumB + 0.5) {
+    if (excessMm > 0) {
       const r = rectX(g.sumB, S.B);
-      ctx2d.fillStyle = 'rgba(239,68,68,0.12)';
+      ctx2d.fillStyle = 'rgba(220, 38, 38, 0.12)';
       ctx2d.fillRect(r.x, oy, r.w, webH);
-    } else if (g.sumB > S.B + 0.5) {
+    } else if (shortageMm > 0) {
       const mark = x2p(S.B);
       ctx2d.save();
       ctx2d.strokeStyle = '#dc2626';
@@ -185,6 +188,25 @@
     if (S.omShow2D && typeof FFS.hasArtwork === 'function' && FFS.hasArtwork()) {
       const effFlipX = Boolean(S.omFlipX) !== Boolean(S.mirror2d);
       FFS.drawArtworkOnCtx(ctx2d, ordered.x, oy, ordered.w, webH, effFlipX, Boolean(S.omRot180), (S.omOpacity2D ?? 55) / 100, S);
+    }
+
+    // Excess film web diagonal hatching (visible both cleanly and over uploaded OM artwork)
+    if (excessMm > 0) {
+      const ex = rectX(g.sumB, S.B);
+      ctx2d.save();
+      ctx2d.beginPath();
+      ctx2d.rect(ex.x, oy, Math.max(ex.w, 1), webH);
+      ctx2d.clip();
+      ctx2d.strokeStyle = 'rgba(220, 38, 38, 0.50)';
+      ctx2d.lineWidth = 1.05;
+      ctx2d.beginPath();
+      const step = 9;
+      for (let y = oy - ex.w - step; y < oy + webH + step; y += step) {
+        ctx2d.moveTo(ex.x, y);
+        ctx2d.lineTo(ex.x + ex.w, y + ex.w);
+      }
+      ctx2d.stroke();
+      ctx2d.restore();
     }
 
     // Transverse weld seams & dead zones (top / bottom along A)
@@ -411,6 +433,58 @@
     ctx2d.strokeStyle = '#0f172a';
     ctx2d.lineWidth = 1.6;
     ctx2d.strokeRect(film.x, oy, film.w, webH);
+
+    // Excess web boundary ("Конец участков") and excess magnitude badge (unclipped for screen & print)
+    if (excessMm > 0) {
+      const endX = x2p(g.sumB);
+      const ex = rectX(g.sumB, S.B);
+      const excessStr = `Избыток +${FFS.formatNum(excessMm)} мм`;
+
+      ctx2d.save();
+      ctx2d.strokeStyle = '#dc2626';
+      ctx2d.lineWidth = 1.6;
+      ctx2d.setLineDash([5, 3]);
+      ctx2d.beginPath();
+      ctx2d.moveTo(endX, oy - 12);
+      ctx2d.lineTo(endX, oy + webH + 6);
+      ctx2d.stroke();
+      ctx2d.setLineDash([]);
+
+      const drawExcessPill = (cx, cy, text) => {
+        ctx2d.font = '700 10px monospace';
+        const tw = ctx2d.measureText(text).width + 12;
+        const clampedX = clamp(cx, tw / 2 + 6, Math.max(tw / 2 + 6, W - tw / 2 - 6));
+        const px = clampedX - tw / 2;
+        const py = cy - 9;
+        ctx2d.fillStyle = '#fef2f2';
+        ctx2d.strokeStyle = '#dc2626';
+        ctx2d.lineWidth = 1.1;
+        ctx2d.beginPath();
+        ctx2d.roundRect(px, py, tw, 18, 4);
+        ctx2d.fill();
+        ctx2d.stroke();
+        ctx2d.fillStyle = '#991b1b';
+        ctx2d.textAlign = 'center';
+        ctx2d.textBaseline = 'middle';
+        ctx2d.fillText(text, clampedX, cy);
+      };
+
+      const topBadgeY = Math.max(14, oy - 30);
+      ctx2d.strokeStyle = '#dc2626';
+      ctx2d.lineWidth = 1;
+      ctx2d.beginPath();
+      ctx2d.moveTo(endX, topBadgeY + 9);
+      ctx2d.lineTo(endX, oy - 12);
+      ctx2d.stroke();
+
+      if (ex.w >= 110) {
+        drawExcessPill(endX, topBadgeY, 'Конец участков');
+        drawExcessPill(ex.x + ex.w / 2, oy + 32, excessStr);
+      } else {
+        drawExcessPill(endX, topBadgeY, `Конец участков · ${excessStr}`);
+      }
+      ctx2d.restore();
+    }
 
     if (S.transOn) {
       const tr = FFS.getTransverseGeom(S);
@@ -703,10 +777,31 @@
     });
     inlineInput.addEventListener('blur', commitInlineEdit);
 
+    const activeTouches = new Map();
+    let pinchState = null;
+
     canvas2d.addEventListener('pointerdown', e => {
       const rect = canvas2d.getBoundingClientRect();
       const mx = e.clientX - rect.left, my = e.clientY - rect.top;
       if (inlineTarget) commitInlineEdit();
+
+      if (e.pointerType === 'touch') {
+        activeTouches.set(e.pointerId, { x: mx, y: my });
+        if (activeTouches.size === 2) {
+          const pts = [...activeTouches.values()];
+          const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+          pinchState = {
+            dist: Math.max(dist, 10),
+            cx: (pts[0].x + pts[1].x) / 2,
+            cy: (pts[0].y + pts[1].y) / 2,
+            zoom: zoom2d,
+            px: pan2dX,
+            py: pan2dY
+          };
+          dragState = null;
+          return;
+        }
+      }
 
       const hit = hitTest2D(mx, my);
       if (hit && (hit.type === 'dim' || hit.type === 'dimArr') && e.button === 0) {
@@ -715,19 +810,41 @@
         return;
       }
       if (hit && e.button === 0) {
+        if (e.pointerType === 'touch' && canvas2d.setPointerCapture) {
+          try { canvas2d.setPointerCapture(e.pointerId); } catch (_) {}
+        }
         dragState = {
-          hit, startX: mx, startY: my,
+          hit, startX: mx, startY: my, pointerId: e.pointerId,
           orig: JSON.parse(JSON.stringify(FFS.state)),
           frozenLayout: hit.type === 'bound' && lastLayout ? { ...lastLayout } : null
         };
         return;
       }
-      dragState = { pan: true, startX: mx, startY: my, origPX: pan2dX, origPY: pan2dY };
+      // CR-02 fix: on touchscreens, let single-finger swipes on empty background scroll natively unless touch pan mode is enabled
+      if (e.pointerType === 'touch' && !$('wrap-2d')?.classList.contains('touch-interactive')) {
+        return;
+      }
+      dragState = { pan: true, startX: mx, startY: my, origPX: pan2dX, origPY: pan2dY, pointerId: e.pointerId };
     });
 
     window.addEventListener('pointermove', e => {
       const rect = canvas2d.getBoundingClientRect();
       const mx = e.clientX - rect.left, my = e.clientY - rect.top;
+
+      if (e.pointerType === 'touch' && activeTouches.has(e.pointerId)) {
+        activeTouches.set(e.pointerId, { x: mx, y: my });
+        if (pinchState && activeTouches.size === 2) {
+          const pts = [...activeTouches.values()];
+          const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+          const cx = (pts[0].x + pts[1].x) / 2;
+          const cy = (pts[0].y + pts[1].y) / 2;
+          zoom2d = clamp(pinchState.zoom * (dist / pinchState.dist), 0.45, 4.5);
+          pan2dX = pinchState.px + (cx - pinchState.cx);
+          pan2dY = pinchState.py + (cy - pinchState.cy);
+          FFS.draw2D();
+          return;
+        }
+      }
 
       if (!dragState) {
         if (mx >= 0 && my >= 0 && mx <= rect.width && my <= rect.height) {
@@ -821,7 +938,11 @@
       FFS.updateAll(false);
     });
 
-    const endDrag = () => {
+    const endDrag = (e) => {
+      if (e && e.pointerType === 'touch') {
+        activeTouches.delete(e.pointerId);
+        if (activeTouches.size < 2) pinchState = null;
+      }
       if (dragState) {
         const wasBound = Boolean(dragState.frozenLayout);
         dragState = null;

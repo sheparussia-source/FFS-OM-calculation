@@ -114,12 +114,58 @@
     FFS.setXray(FFS.ui.xrayOn);
 
     const dom = renderer.domElement;
+    const activeTouches = new Map();
+    let touchPinch = null;
     dom.addEventListener('pointerdown', e => {
-      orbitDrag = { btn: e.button, x: e.clientX, y: e.clientY, th: camTheta, ph: camPhi, tx: camTarget.x, ty: camTarget.y };
+      if (e.pointerType === 'touch') {
+        activeTouches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        if (activeTouches.size === 2) {
+          const pts = [...activeTouches.values()];
+          touchPinch = {
+            dist: Math.max(Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y), 10),
+            camDist
+          };
+          orbitDrag = null;
+          return;
+        }
+        const freeOrbit = Boolean($('wrap-3d')?.classList.contains('touch-interactive'));
+        orbitDrag = {
+          btn: 0, touch: true, freeOrbit, axisLock: freeOrbit ? 'free' : null,
+          pointerId: e.pointerId, x: e.clientX, y: e.clientY,
+          th: camTheta, ph: camPhi, tx: camTarget.x, ty: camTarget.y
+        };
+        return;
+      }
+      orbitDrag = { btn: e.button, touch: false, x: e.clientX, y: e.clientY, th: camTheta, ph: camPhi, tx: camTarget.x, ty: camTarget.y };
     });
     window.addEventListener('pointermove', e => {
+      if (e.pointerType === 'touch' && activeTouches.has(e.pointerId)) {
+        activeTouches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        if (touchPinch && activeTouches.size === 2) {
+          const pts = [...activeTouches.values()];
+          const dist = Math.max(Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y), 10);
+          camDist = clamp(touchPinch.camDist * (touchPinch.dist / dist), 3, 70);
+          updateCamera();
+          return;
+        }
+      }
       if (!orbitDrag) return;
+      if (orbitDrag.touch && e.pointerId !== orbitDrag.pointerId) return;
       const dx = e.clientX - orbitDrag.x, dy = e.clientY - orbitDrag.y;
+      if (orbitDrag.touch && !orbitDrag.freeOrbit) {
+        if (!orbitDrag.axisLock) {
+          if (Math.hypot(dx, dy) < 6) return;
+          // CR-02 fix: vertical touch swipes yield to native page scroll; horizontal swipes rotate 3D sleeve
+          if (Math.abs(dy) >= Math.abs(dx)) {
+            orbitDrag = null;
+            return;
+          }
+          orbitDrag.axisLock = 'x';
+        }
+        camTheta = orbitDrag.th - dx * 0.007;
+        updateCamera();
+        return;
+      }
       if (orbitDrag.btn === 0) {
         camTheta = orbitDrag.th - dx * 0.007;
         camPhi = clamp(orbitDrag.ph - dy * 0.007, 0.08, Math.PI - 0.08);
@@ -130,7 +176,13 @@
       }
       updateCamera();
     });
-    const endOrbit = () => { orbitDrag = null; };
+    const endOrbit = (e) => {
+      if (e && e.pointerType === 'touch') {
+        activeTouches.delete(e.pointerId);
+        if (activeTouches.size < 2) touchPinch = null;
+      }
+      orbitDrag = null;
+    };
     window.addEventListener('pointerup', endOrbit);
     window.addEventListener('pointercancel', endOrbit);
     dom.addEventListener('contextmenu', e => e.preventDefault());
@@ -460,9 +512,17 @@
     const S = FFS.state;
     const g = FFS.getGeom(S);
     const f = FFS.ui.foldPct / 100;
+    const balance = FFS.assessWidthBalance(S.B, g.sumB);
+    const excessMm = (balance.status === 'err' && balance.raw > 0) ? balance.raw : 0;
     const panels = FFS.getProfilePanels(S);
     const flatS = [];
     panels.forEach(arr => arr.forEach(s => flatS.push(s)));
+    // Split cross-section cleanly at g.sumB for visual dashed excess tail (without altering folding geometry)
+    if (excessMm > 0 && !flatS.some(s => Math.abs(s - g.sumB) < 1e-4)) {
+      const idx = flatS.findIndex(s => s > g.sumB);
+      if (idx === -1) flatS.push(g.sumB);
+      else flatS.splice(idx, 0, g.sumB);
+    }
     const pts = flatS.map(s => ({ s, ...FFS.evalDisplayProfile(s, f, S, g, FFS.ui.foldDisplayMode) }));
 
     let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
@@ -489,8 +549,11 @@
         const hi = Math.max(span[0], span[1]);
         return mid > lo && mid < hi;
       });
-      gx.lineWidth = marked ? 3.4 : 2.2;
+      const isExcessSeg = excessMm > 0 && mid > g.sumB;
+      gx.lineWidth = marked ? 3.4 : (isExcessSeg ? 2.3 : 2.2);
+      gx.setLineDash(isExcessSeg && !marked ? [4, 3] : []);
       if (marked) gx.strokeStyle = '#b45309';
+      else if (isExcessSeg) gx.strokeStyle = '#f87171';
       else if (mid < g.s2) gx.strokeStyle = '#fb923c';
       else if (mid < g.s4) gx.strokeStyle = '#10b981';
       else if (mid <= g.s5) gx.strokeStyle = '#60a5fa';
@@ -500,6 +563,33 @@
       gx.moveTo(ox + a.x * sc, oy - a.z * sc);
       gx.lineTo(ox + b.x * sc, oy - b.z * sc);
       gx.stroke();
+    }
+    gx.setLineDash([]);
+    if (excessMm > 0) {
+      const endPt = FFS.evalDisplayProfile(g.sumB, f, S, g, FFS.ui.foldDisplayMode);
+      const exX = ox + endPt.x * sc;
+      const exY = oy - endPt.z * sc;
+      gx.fillStyle = '#0f172a';
+      gx.beginPath();
+      gx.arc(exX, exY, 4.2, 0, Math.PI * 2);
+      gx.fill();
+      gx.fillStyle = '#f87171';
+      gx.beginPath();
+      gx.arc(exX, exY, 2.7, 0, Math.PI * 2);
+      gx.fill();
+    }
+    const excessNote = $('xz-excess-note');
+    if (excessNote) {
+      if (excessMm > 0) {
+        const sw = document.createElement('span');
+        sw.className = 'xz-excess-swatch';
+        const tx = document.createElement('span');
+        tx.textContent = `Конец уч. · избыток +${FFS.formatNum(excessMm)} мм`;
+        excessNote.replaceChildren(sw, tx);
+        excessNote.hidden = false;
+      } else {
+        excessNote.hidden = true;
+      }
     }
     if (geometryHit) {
       gx.fillStyle = '#b45309';

@@ -529,28 +529,62 @@ header,
   box-shadow: var(--sx-shadow-sm);
 }
 
-/* Theme Toggle */
-.btn-theme-toggle {
+/* Prepared Back-to-Portal button (inactive until shepax.ru deployment) */
+.sx-portal-back {
+  height: 30px;
+  padding: 0 9px;
   gap: 5px;
-  color: var(--sx-text-secondary);
+  border: 1px dashed var(--sx-border-strong);
+  border-radius: 8px;
   background: var(--sx-bg-elevated);
-  border-color: var(--sx-border-default);
+  color: var(--sx-text-muted);
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: help;
+  opacity: 0.85;
+  flex-shrink: 0;
 }
 
-.btn-theme-toggle:hover:not(:disabled) {
-  color: var(--sx-text-primary);
+.sx-portal-back:hover:not(:disabled) {
+  opacity: 1;
+  color: var(--sx-text-secondary);
   border-color: var(--sx-accent-border);
+  background: var(--sx-bg-elevated);
+}
+
+/* Theme Toggle — unified with SHEPAX-Portal (Moon + "Тёмная" in light, Sun + "Светлая" in dark) */
+.app-header .btn-theme-toggle {
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 9px;
+  gap: 7px;
+  font-size: 12.5px;
+  font-weight: 550;
+  color: var(--sx-text-primary);
+  background: var(--sx-bg-surface);
+  border: 1px solid var(--sx-border-default);
+}
+
+.app-header .btn-theme-toggle:hover:not(:disabled) {
+  color: var(--sx-text-primary);
+  background: var(--sx-bg-elevated);
+  border-color: var(--sx-border-strong);
 }
 
 .theme-ico {
   flex-shrink: 0;
 }
 
-[data-theme="light"] .theme-ico-moon {
+[data-theme="light"] .theme-ico-sun {
   display: none;
 }
 
-[data-theme="dark"] .theme-ico-sun {
+[data-theme="dark"] .theme-ico-moon {
+  display: none;
+}
+
+/* Mobile workspace switcher (visible <= 850px) */
+.mobile-pane-nav {
   display: none;
 }
 
@@ -755,21 +789,21 @@ aside {
 .tab-body {
   flex: 1;
   overflow-y: auto;
-  padding: 10px;
+  padding: 8px;
   display: none;
   flex-direction: column;
-  gap: 9px;
+  gap: 7px;
 }
 
 .tab-body.active {
   display: flex;
 }
 
-/* Sidebar Cards */
+/* Sidebar Cards — compact, scannable engineering rhythm */
 .card {
   border: 1px solid var(--sx-border-hairline);
   border-radius: var(--sx-radius-md);
-  padding: 10px;
+  padding: 8px 10px;
   background: var(--sx-bg-surface);
   box-shadow: var(--sx-shadow-sm);
 }
@@ -778,10 +812,10 @@ aside {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 8px;
-  padding-bottom: 6px;
+  margin-bottom: 6px;
+  padding-bottom: 5px;
   border-bottom: 1px solid var(--sx-border-hairline);
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 700;
   color: var(--sx-text-primary);
   gap: 6px;
@@ -789,15 +823,15 @@ aside {
 
 .card-tag {
   font-family: var(--sx-font-mono);
-  font-size: 9.5px;
+  font-size: 10.5px;
   font-weight: 650;
-  color: var(--sx-text-muted);
+  color: var(--sx-text-secondary);
   background: var(--sx-bg-elevated);
-  border: 1px solid var(--sx-border-hairline);
+  border: 1px solid var(--sx-border-default);
   padding: 1px 6px;
   border-radius: 4px;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
   flex-shrink: 0;
 }
 
@@ -805,21 +839,21 @@ aside {
 .grid-2 {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 8px;
+  gap: 6px 8px;
   align-items: start;
 }
 
 .grid-3 {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 6px;
+  gap: 5px 6px;
   align-items: start;
 }
 
 .field {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 3px;
   min-width: 0;
 }
 
@@ -829,22 +863,61 @@ aside {
 }
 
 .field > label:not(.auto-chk) {
-  font-size: 10.5px;
-  line-height: 1.3;
+  font-size: 11.5px;
+  line-height: 1.28;
   color: var(--sx-text-secondary);
   font-weight: 600;
   display: flex;
-  align-items: flex-end;
+  align-items: baseline;
   justify-content: space-between;
   gap: 4px;
 }
 
+.field > label[data-help-title] {
+  cursor: help;
+}
+
+.field > label[data-help-title]::after {
+  content: "?";
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  height: 14px;
+  margin-left: auto;
+  border-radius: 999px;
+  border: 1px solid var(--sx-border-default);
+  background: var(--sx-bg-elevated);
+  color: var(--sx-text-muted);
+  font-family: var(--sx-font-mono);
+  font-size: 9.5px;
+  font-weight: 700;
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+.field > label[data-help-title]:hover::after {
+  border-color: var(--sx-accent);
+  color: var(--sx-accent);
+}
+
+.u-unit {
+  font-family: var(--sx-font-mono);
+  font-size: 10.5px;
+  font-weight: 650;
+  color: var(--sx-text-muted);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
 .grid-2 > .field > label:not(.auto-chk) {
-  min-height: 27px;
+  min-height: 29px;
+  align-items: flex-end;
 }
 
 .grid-3 > .field > label:not(.auto-chk) {
-  min-height: 27px;
+  min-height: 29px;
+  align-items: flex-end;
 }
 
 .field input[type="number"],
@@ -852,11 +925,12 @@ aside {
 .field select,
 .field textarea {
   width: 100%;
-  padding: 5.5px 8px;
+  padding: 5px 8px;
   border: 1px solid var(--sx-input-border, var(--sx-border-default));
   border-radius: var(--sx-radius-xs);
   font-family: var(--sx-font-mono);
-  font-size: 11.5px;
+  font-size: 13px;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
   color: var(--sx-text-primary);
   background: var(--sx-input-bg);
@@ -867,6 +941,8 @@ aside {
 .field select,
 .field textarea {
   font-family: var(--sx-font-sans);
+  font-size: 12px;
+  font-weight: 550;
 }
 
 .field input:focus,
@@ -967,9 +1043,9 @@ input[aria-invalid="true"] {
 }
 
 .seam-note {
-  margin: 7px 0;
+  margin: 5px 0;
   font-size: 11px;
-  line-height: 1.45;
+  line-height: 1.38;
   color: var(--sx-text-secondary);
 }
 
@@ -1272,7 +1348,7 @@ input[aria-invalid="true"] {
 .calc-summary-values dt {
   margin: 0;
   color: var(--sx-text-secondary);
-  font-size: 11px;
+  font-size: 11.5px;
   overflow-wrap: anywhere;
 }
 
@@ -1280,19 +1356,19 @@ input[aria-invalid="true"] {
   margin: 0;
   text-align: right;
   font-family: var(--sx-font-mono);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 650;
   color: var(--sx-text-primary);
   font-variant-numeric: tabular-nums;
-  overflow-wrap: anywhere;
+  white-space: nowrap;
 }
 
 .calc-summary-note {
-  margin: 7px 0 0;
-  padding-top: 6px;
+  margin: 6px 0 0;
+  padding-top: 5px;
   border-top: 1px dashed var(--sx-border-hairline);
   color: var(--sx-text-muted);
-  font-size: 10.5px;
+  font-size: 11px;
   line-height: 1.4;
 }
 
@@ -1579,10 +1655,54 @@ button.check-ref {
   cursor: default;
 }
 
+#crop-canvas {
+  touch-action: none;
+}
+
+/* CR-02 fix: allow native vertical touch scrolling by default on coarse/mobile canvases;
+   keep touch-action: none on fine desktop pointers or when interactive touch mode is armed */
 #canvas2d,
-#crop-canvas,
 #three-mount canvas {
   touch-action: none;
+}
+
+@media (pointer: coarse), (max-width: 850px) {
+  #canvas2d,
+  #three-mount canvas {
+    touch-action: pan-y;
+  }
+  #wrap-2d.touch-interactive #canvas2d,
+  #wrap-3d.touch-interactive #three-mount canvas {
+    touch-action: none;
+  }
+}
+
+.touch-mode-btn {
+  display: none;
+}
+
+@media (pointer: coarse), (max-width: 850px) {
+  .touch-mode-btn {
+    display: inline-flex;
+  }
+}
+
+.touch-mode-btn[aria-pressed="true"] {
+  background: var(--sx-accent);
+  border-color: var(--sx-accent);
+  color: var(--sx-accent-fg);
+}
+
+.touch-mode-dark {
+  background: #1d222f;
+  border-color: rgba(255, 255, 255, 0.2);
+  color: #e2e8f0;
+}
+
+.touch-mode-dark[aria-pressed="true"] {
+  background: #6ea0ff;
+  border-color: #6ea0ff;
+  color: #090b0f;
 }
 
 /* Inline edit over white 2D drawing stays high-contrast white/dark */
@@ -1742,6 +1862,32 @@ button.check-ref {
   width: 182px;
   height: 76px;
   display: block;
+}
+
+.xz-excess-note {
+  margin-top: 4px;
+  padding-top: 4px;
+  border-top: 1px dashed rgba(248, 113, 113, 0.45);
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-family: var(--sx-font-mono);
+  font-size: 10px;
+  font-weight: 650;
+  color: #fca5a5;
+  line-height: 1.25;
+}
+
+.xz-excess-note[hidden] {
+  display: none;
+}
+
+.xz-excess-swatch {
+  display: inline-block;
+  width: 14px;
+  height: 0;
+  border-top: 2px dashed #f87171;
+  flex-shrink: 0;
 }
 
 .fold-note {
@@ -2275,6 +2421,10 @@ button.check-ref {
   .hdr-view {
     flex-wrap: wrap;
   }
+  .hdr-view .hdr-label,
+  .hdr-view .view-switch {
+    display: none;
+  }
   .hdr-secondary {
     padding: 7px 10px;
     gap: 7px;
@@ -2295,6 +2445,35 @@ button.check-ref {
     min-width: 130px;
     max-width: 56vw;
   }
+  .mobile-pane-nav {
+    display: flex;
+    position: sticky;
+    top: 0;
+    z-index: 35;
+    padding: 6px 10px;
+    gap: 6px;
+    background: var(--sx-bg-topbar);
+    border-bottom: 1px solid var(--sx-border-default);
+    backdrop-filter: blur(10px);
+  }
+  .mp-btn {
+    flex: 1 1 0;
+    height: 34px;
+    border-radius: 8px;
+    border: 1px solid var(--sx-border-default);
+    background: var(--sx-bg-surface);
+    color: var(--sx-text-secondary);
+    font-family: var(--sx-font-sans);
+    font-size: 12.5px;
+    font-weight: 650;
+    cursor: pointer;
+    transition: background-color 140ms var(--sx-ease), color 140ms var(--sx-ease), border-color 140ms var(--sx-ease);
+  }
+  .mp-btn.active {
+    background: var(--sx-accent);
+    border-color: var(--sx-accent);
+    color: var(--sx-accent-fg);
+  }
   .main {
     width: 100%;
     flex-direction: column;
@@ -2302,9 +2481,12 @@ button.check-ref {
   }
   aside {
     width: 100%;
-    height: min(56vh, 480px);
+    height: auto;
     border-right: 0;
     border-bottom: 1px solid var(--sx-border-default);
+  }
+  .tab-body {
+    overflow: visible;
   }
   .workspace {
     flex: none;
@@ -2315,8 +2497,23 @@ button.check-ref {
   .workspace #pane-2d,
   .workspace #pane-3d {
     width: 100% !important;
-    height: max(420px, 64vh);
+    height: max(440px, calc(100dvh - 54px));
     flex: none;
+  }
+  .main[data-mobile-pane="params"] .workspace {
+    display: none;
+  }
+  .main[data-mobile-pane="2d"] aside,
+  .main[data-mobile-pane="2d"] #pane-3d {
+    display: none;
+  }
+  .main[data-mobile-pane="3d"] aside,
+  .main[data-mobile-pane="3d"] #pane-2d {
+    display: none;
+  }
+  .main[data-mobile-pane="2d"] #pane-2d,
+  .main[data-mobile-pane="3d"] #pane-3d {
+    display: flex;
   }
   #splitter {
     display: none;

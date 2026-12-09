@@ -20,6 +20,12 @@
 <header class="app-header">
   <div class="hdr-main">
     <div class="hdr-context">
+      <button type="button" class="btn sx-portal-back" id="btn-back-to-portal" aria-disabled="true" data-portal-url="" data-planned-url="https://shepax.ru" data-help-title="Портал SHEPAX (shepax.ru)" data-help="Навигация возврата на главный портал SHEPAX подготовлена и будет активирована после развёртывания shepax.ru. Сейчас внешний переход отключён.">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M19 12H5M12 19l-7-7 7-7"></path>
+        </svg>
+        <span>Портал</span>
+      </button>
       <div class="brand">
         <div class="brand-badge" aria-hidden="true">
           <svg width="34" height="34" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -56,14 +62,14 @@
         <button class="btn" id="vm-3d" aria-pressed="false" onclick="FFS.setViewMode('3d')">3D</button>
       </div>
       <button class="btn btn-theme-toggle" id="btn-theme-toggle" type="button" aria-pressed="false" aria-label="Переключить на тёмную тему" data-help-title="Тема интерфейса" data-help="Переключает светлую и тёмную тему интерфейса. Чертёж 2D, 3D и печать сохраняют технологическую палитру.">
-        <svg class="theme-ico theme-ico-sun" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <svg class="theme-ico theme-ico-sun" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <circle cx="12" cy="12" r="4"></circle>
           <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
         </svg>
-        <svg class="theme-ico theme-ico-moon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <svg class="theme-ico theme-ico-moon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
         </svg>
-        <span class="theme-toggle-text">Светлая</span>
+        <span class="theme-toggle-text">Тёмная</span>
       </button>
     </div>
   </div>
@@ -99,7 +105,13 @@
   </div>
 </header>
 
-<div class="main">
+<nav class="mobile-pane-nav" id="mobile-pane-nav" role="tablist" aria-label="Переключение разделов на мобильном экране">
+  <button type="button" class="mp-btn active" id="mp-params" role="tab" aria-selected="true" data-mobile-target="params">Параметры</button>
+  <button type="button" class="mp-btn" id="mp-2d" role="tab" aria-selected="false" data-mobile-target="2d">2D чертёж</button>
+  <button type="button" class="mp-btn" id="mp-3d" role="tab" aria-selected="false" data-mobile-target="3d">3D рукав</button>
+</nav>
+
+<div class="main" data-mobile-pane="params">
   <!-- LEFT SIDEBAR -->
   <aside>
     <div class="tabs">
@@ -116,40 +128,34 @@
         <div class="card-hdr"><span>Габариты полотна и рукава</span><span class="card-tag">мм</span></div>
         <div class="grid-2">
           <div class="field">
-            <label for="in-A">A · Длина пакета (шаг отреза)</label>
+            <label for="in-A" data-help-title="A · Длина пакета (шаг отреза)" data-help="Полный шаг пакета в миллиметрах, включая участки поперечных швов.">A · Длина пакета <span class="u-unit">мм</span></label>
             <input type="text" inputmode="decimal" id="in-A" min="150" max="2500" step="1" />
-            <small class="field-help">Полный шаг пакета, включая участки поперечных швов.</small>
           </div>
           <div class="field">
-            <label for="in-B">B · Ширина полотна</label>
+            <label for="in-B" data-help-title="B · Ширина полотна" data-help="Полная ширина исходной плёнки до сворачивания. Предел линии ФФМ — не более 1500 мм.">B · Ширина полотна <span class="u-unit">мм</span></label>
             <input type="text" inputmode="decimal" id="in-B" min="200" max="3000" step="1" />
-            <small class="field-help">Полная ширина исходной плёнки до сворачивания.</small>
             <label class="auto-chk" data-help-title="Авторасчёт B" data-help="Суммирует участки полотна. Режим авто B4 при этом отключается.">
-              <input type="checkbox" id="in-autoB" /> Рассчитать B автоматически
+              <input type="checkbox" id="in-autoB" /> Авторасчёт B
             </label>
           </div>
           <div class="field">
-            <label for="in-B1">B1 · Ширина лица</label>
+            <label for="in-B1" data-help-title="B1 · Ширина лица" data-help="Ширина лицевой стороны сложенного рукава в миллиметрах.">B1 · Ширина лица <span class="u-unit">мм</span></label>
             <input type="text" inputmode="decimal" id="in-B1" min="80" max="1500" step="1" />
-            <small class="field-help">Ширина лицевой стороны сложенного рукава.</small>
           </div>
           <div class="field">
-            <label for="in-B2">B2 · Ширина фальца на полотне</label>
+            <label for="in-B2" data-help-title="B2 · Ширина фальца на полотне" data-help="Полный участок одного фальца на развёртке; в сумме полотна таких участков два.">B2 · Ширина фальца <span class="u-unit">мм</span></label>
             <input type="text" inputmode="decimal" id="in-B2" min="10" max="600" step="1" />
-            <small class="field-help">Полный участок одного фальца на развёртке; в сумме полотна таких участков два.</small>
           </div>
           <div class="field">
-            <label for="in-B2tolM" data-help-title="Нижний допуск B2" data-help="Введите величину отклонения без минуса. Например, 6 означает −6 мм.">Допуск B2, минус, мм</label>
+            <label for="in-B2tolM" data-help-title="Нижний допуск B2" data-help="Нижнее отклонение от заданного B2. Введите величину отклонения без минуса: например, 6 означает −6 мм.">Допуск B2 (−) <span class="u-unit">мм</span></label>
             <input type="text" inputmode="decimal" id="in-B2tolM" min="-30" max="0" step="1" />
-            <small class="field-help">Нижнее отклонение от заданного B2.</small>
           </div>
           <div class="field">
-            <label for="in-B2tolP" data-help-title="Верхний допуск B2" data-help="Например, при B2 = 120 мм и допуске +6 мм максимум равен 126 мм.">Допуск B2, плюс, мм</label>
+            <label for="in-B2tolP" data-help-title="Верхний допуск B2" data-help="Верхнее отклонение от заданного B2. Например, при B2 = 120 мм и допуске +6 мм максимум равен 126 мм.">Допуск B2 (+) <span class="u-unit">мм</span></label>
             <input type="text" inputmode="decimal" id="in-B2tolP" min="0" max="30" step="1" />
-            <small class="field-help">Верхнее отклонение от заданного B2.</small>
           </div>
         </div>
-        <p class="seam-note">Все размеры в миллиметрах. Допустим ввод с запятой или точкой. Ширина полотна для линии ФФМ — не более 1500 мм.</p>
+        <p class="seam-note">Все размеры в мм (точка или запятая). Лимит линии ФФМ: B ≤ 1500 мм. Наведите на подпись поля для пояснения.</p>
 <details class="operator-help"><summary>Схема полотна и пример расчёта</summary><div class="help-content"><div class="web-diagram" aria-label="Последовательность участков от T1 до T2"><span>T1</span><span class="zone-b3">B3</span><span class="zone-b2">B2</span><span class="zone-b1">B1</span><span class="zone-b2">B2</span><span class="zone-b4">B4</span><span>T2</span></div><p class="help-axis">Отсчёт X: наружный край T1 (0 мм) → T2 (B мм). Зеркальный вид не меняет координаты.</p><p><strong>Пример:</strong> 8 + 150 + 120 + 300 + 120 + 150 + 32 = 880 мм. Если B3 включает T1, не прибавляйте кромку второй раз.</p><p>B2 = 120 мм означает участок 120 мм на плоском полотне; линия сгиба делит его пополам. Допуски B2 учитываются при проверке оснастки и отступов обработки.</p><p>Ориентация A1/A2 относится к условной подписи лица. Загруженный ОМ поворачивается отдельно во вкладке «Макет».</p></div></details>
         <div class="field mt-7">
           <label for="in-scheme">Ориентация печати (лицо)</label>
@@ -169,30 +175,26 @@
         </div>
         <div class="grid-2">
           <div class="field">
-            <label id="lbl-B3" for="in-B3">B3 · Внешний клапан</label>
+            <label id="lbl-B3" for="in-B3" data-help-title="B3 · Внешний клапан" data-help="Наружный клапан, образующий заднюю сторону рукава. Учёт кромки T1 задаётся галочкой в заголовке блока.">B3 · Внешний клапан</label>
             <input type="text" inputmode="decimal" id="in-B3" min="10" max="1200" step="1" />
-            <small class="field-help">Наружный клапан, образующий заднюю сторону.</small>
           </div>
           <div class="field">
-            <label for="in-B4">B4 · Внутренний клапан</label>
+            <label for="in-B4" data-help-title="B4 · Внутренний клапан" data-help="Внутренний клапан под наружным. При включённом авторасчёте вычисляется из остатка ширины B.">B4 · Внутренний клапан <span class="u-unit">мм</span></label>
             <input type="text" inputmode="decimal" id="in-B4" min="0" max="1200" step="1" />
-            <small class="field-help">Внутренний клапан под наружным.</small>
             <label class="auto-chk" data-help-title="Авторасчёт B4" data-help="Вычисляет клапан из остатка ширины B. Отрицательный результат означает нехватку полотна.">
-              <input type="checkbox" id="in-autoB4" checked /> Рассчитать B4 автоматически
+              <input type="checkbox" id="in-autoB4" checked /> Авторасчёт B4
             </label>
           </div>
           <div class="field">
-            <label for="in-T1">T1 · Наружная кромка</label>
+            <label for="in-T1" data-help-title="T1 · Наружная кромка" data-help="Кромка с наружной стороны нахлёста (начало отсчёта X = 0 мм).">T1 · Наружная кромка <span class="u-unit">мм</span></label>
             <input type="text" inputmode="decimal" id="in-T1" min="0" max="150" step="1" />
-            <small class="field-help">Кромка с наружной стороны нахлёста.</small>
           </div>
           <div class="field">
-            <label for="in-T2">T2 · Внутренняя кромка</label>
+            <label for="in-T2" data-help-title="T2 · Внутренняя кромка" data-help="Кромка с внутренней стороны нахлёста (конец суммы участков).">T2 · Внутренняя кромка <span class="u-unit">мм</span></label>
             <input type="text" inputmode="decimal" id="in-T2" min="0" max="150" step="1" />
-            <small class="field-help">Кромка с внутренней стороны нахлёста.</small>
           </div>
         </div>
-        <p class="seam-note">Если ширина полотна уже известна, включите авторасчёт B4. Если известны размеры всех участков, включите авторасчёт B. Одновременно доступен только один режим.</p>
+        <p class="seam-note">Известна ширина B → авто B4; известны все участки → авто B. Одновременно активен один режим.</p>
         <details class="measurement-help">
           <summary>Как измерить B3 и учесть T1</summary>
           <div class="measure-caption" id="measure-off">Галочка «T1 входит в B3» снята. Поле B3 - клапан от границы кромки T1, кромка в поле не входит.</div>
@@ -445,6 +447,7 @@
             <input type="checkbox" id="in-mirror2d" /> <span id="txt-mirror2d">Зеркало, кромка T1 слева</span>
           </label>
           <label class="chk-row chk-sm" data-help-title="Цвет участков" data-help="Показывает условные цвета клапанов, лица и фальцев."><input type="checkbox" id="in-zones" checked /> Цвет участков</label>
+          <button class="btn btn-xs touch-mode-btn" id="btn-touch-2d" type="button" aria-pressed="false" data-help-title="Управление чертежом на касание" data-help="Когда выключено, вертикальный свайп по пустому полю прокручивает страницу. Включите для панорамирования чертежа одним пальцем.">Панорама</button>
           <button class="btn btn-xs" onclick="FFS.reset2DView()">Сброс вида</button>
         </div>
         <p class="pane-hint">Нажмите размер для редактирования. Колесо мыши — масштаб, перетаскивание — перемещение. Граница между 2D и 3D меняет ширину окон.</p>
@@ -472,6 +475,7 @@
         <label class="chk-row chk-light" data-help-title="Просмотр слоёв" data-help="Делает поверхность полупрозрачной для осмотра внутренних слоёв.">
           <input type="checkbox" id="in-xray" /> Слои насквозь
         </label>
+        <button class="btn btn-xs touch-mode-btn touch-mode-dark" id="btn-touch-3d" type="button" aria-pressed="false" data-help-title="Вращение 3D на касание" data-help="Когда выключено, вертикальный свайп прокручивает страницу, а горизонтальный вращает рукав. Включите для свободного вращения по всем осям.">Вращение 3D</button>
       </div>
       <div class="canvas-wrap" id="wrap-3d">
         <div id="three-mount"></div>
@@ -486,6 +490,7 @@
         <div class="xz-box">
           <div class="xz-hdr"><span>Поперечное сечение</span><span id="xz-pct" class="accent-light">65%</span></div>
           <canvas id="canvas-xz" width="182" height="76"></canvas>
+          <div id="xz-excess-note" class="xz-excess-note" hidden></div>
         </div>
       </div>
       <div class="fold-bar">
