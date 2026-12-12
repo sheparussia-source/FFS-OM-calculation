@@ -351,7 +351,9 @@
       S.P.forEach((val, idx) => {
         if (val === null) return;
         const envelope = FFS.getStripBounds(val, S.perfW, S.perfAlign || 'left');
-        for (const pst of FFS.perfWorkingZones(S, val)) {
+        const zones = FFS.perfWorkingZones(S, val);
+        const badgeError = zones.some(zone => FFS.perfStripIsError(S, zone, g));
+        for (const pst of zones) {
         if (pst.right < 0 || pst.left > S.B) continue;
         const r = rectX(pst.left, pst.right);
         const ink = FFS.perfDrawInk(S, pst, g);
@@ -384,8 +386,8 @@
           lx: r.x + r.w / 2,
           ly: oy + 32 + (idx % 2) * 16,
           txt: `P${idx + 1}:${val}`,
-          stroke: bad ? FFS.EMBOSS_ERROR_INK.line : '#1d4ed8',
-          color: bad ? FFS.EMBOSS_ERROR_INK.line : '#1d4ed8'
+          stroke: badgeError ? FFS.EMBOSS_ERROR_INK.line : '#1d4ed8',
+          color: badgeError ? FFS.EMBOSS_ERROR_INK.line : '#1d4ed8'
         });
       });
     }
