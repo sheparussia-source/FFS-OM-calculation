@@ -292,7 +292,7 @@
       g2.textAlign = 'center';
       g2.textBaseline = 'middle';
       g2.fillText('ЛИЦО', 0, -titleMm * 0.24 * pxPerMmY);
-      const sub = `не печать, ${S.B1}×${S.A}`;
+      const sub = `${S.B1}×${S.A}`;
       g2.fillStyle = '#2563eb';
       let subPx = Math.round(subMm * pxPerMmY);
       g2.font = `700 ${subPx}px monospace`;
