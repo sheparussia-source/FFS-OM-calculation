@@ -84,8 +84,8 @@
         const bagRatio = FFS.state.B / Math.max(1, FFS.state.A);
         const diffPct = FFS.artworkProportionDeviation(FFS.state);
         const status = diffPct <= 3.5
-          ? `<span style="color:#166534;font-weight:700;">Совпадает: расхождение ${diffPct.toFixed(1)}% не больше 3.5%</span>`
-          : `<span style="color:#92400e;font-weight:700;">Расхождение ${diffPct.toFixed(1)}% больше 3.5%, проверьте обрезку</span>`;
+          ? `<span class="crop-status-ok">Совпадает: расхождение ${diffPct.toFixed(1)}% не больше 3.5%</span>`
+          : `<span class="crop-status-warn">Расхождение ${diffPct.toFixed(1)}% больше 3.5%, проверьте обрезку</span>`;
         ratioEl.innerHTML =
           `Пропорция макета (ширина файла / высота файла) <b>${imgRatio.toFixed(3)}</b>, полотно B/A (ширина / длина) <b>${bagRatio.toFixed(3)}</b><br>` +
           status;
